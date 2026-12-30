@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #F5EFE5;
+  --color-beige: #E5D5C0;
+  --color-caramel: #A77B55;
+  --color-coffee: #704B35;
+  --color-espresso: #30251F;
+  --font-serif: "Fraunces", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    font-family: var(--font-sans);
+    background-color: #F5EFE5;
+    color: #30251F;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+/* Soft subtle paper texture for warm editorial feel */
+.paper-grain {
+  background-image:
+    radial-gradient(rgba(112, 75, 53, 0.035) 1px, transparent 0),
+    radial-gradient(rgba(167, 123, 85, 0.025) 1px, transparent 0);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Smooth entrance animations honoring reduced motion */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Print layout dedicated to the QR Table Tent */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #qr-print-card,
+  #qr-print-card * {
+    visibility: visible;
+  }
+  #qr-print-card {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    box-shadow: none !important;
+    border: 1px solid #E5D5C0 !important;
+    max-width: 420px;
+    height: fit-content;
+    background: #F5EFE5 !important;
+  }
+}

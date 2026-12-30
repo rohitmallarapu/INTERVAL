@@ -1,0 +1,6 @@
+{
+  "name": "INTERVAL",
+  "description": "INTERVAL is a contemporary multi-cuisine restaurant in Hyderabad serving authentic Hyderabadi biryanis, tandoor plates, and global creations. Good Food. Beautiful Moments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
