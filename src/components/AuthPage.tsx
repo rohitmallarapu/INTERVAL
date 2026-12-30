@@ -13,11 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { IMAGES, RESTAURANT_INFO, type PlacedOrder, type Reservation } from '../data/restaurantData';
-import {
-  hasInvalidSupabaseUrl,
-  hasSecretKeyInClientEnv,
-  supabase,
-} from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import { ResilientImage } from './ResilientImage';
 
 interface AuthPageProps {
@@ -29,7 +25,6 @@ type AuthMode = 'signin' | 'signup' | 'magic' | 'reset';
 export function AuthPage({ onBack }: AuthPageProps) {
   const {
     user,
-    isConfigured,
     signInWithEmail,
     signUpWithEmail,
     sendMagicLink,
@@ -379,25 +374,6 @@ export function AuthPage({ onBack }: AuthPageProps) {
                         ? 'We will email you a one-tap sign-in link—no password required.'
                         : 'Enter your email and we will send password reset instructions.'}
                 </p>
-
-                {!isConfigured && (
-                  <div className="mb-6 p-4 rounded-xl bg-[#F5EFE5] border border-[#D9C4AA] text-[12.5px] leading-relaxed text-[#30251F]/85">
-                    <p className="font-semibold text-[#704B35] mb-1">
-                      {hasSecretKeyInClientEnv
-                        ? 'Use Your Publishable Key Instead'
-                        : hasInvalidSupabaseUrl
-                          ? 'Check Your Supabase Project URL'
-                          : 'Connect Your Supabase Project'}
-                    </p>
-                    <p>
-                      {hasSecretKeyInClientEnv
-                        ? 'A private secret key was placed in VITE_SUPABASE_ANON_KEY. For browser security, replace it in Settings → Secrets with your public sb_publishable_ key (and rotate the private key in Supabase).'
-                        : hasInvalidSupabaseUrl
-                          ? 'VITE_SUPABASE_URL must be your project URL starting with https:// (for example https://xxxx.supabase.co). Please update it in Settings → Secrets.'
-                          : 'Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment secrets to activate email sign-in and database sync.'}
-                    </p>
-                  </div>
-                )}
 
                 {/* Mode switcher */}
                 {(mode === 'signin' || mode === 'signup') && (

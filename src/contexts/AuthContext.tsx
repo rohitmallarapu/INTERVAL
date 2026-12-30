@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 
 interface AuthResult {
   error?: string;
@@ -24,14 +24,9 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
-
     let mounted = true;
     supabase.auth
       .getSession()
@@ -60,11 +55,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signInWithEmail = async (email: string, password: string): Promise<AuthResult> => {
-    if (!supabase) {
-      return {
-        error: 'Supabase is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to connect sign-in.',
-      };
-    }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: error.message };
     return { message: 'Signed in successfully.' };
@@ -75,11 +65,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string,
     fullName: string
   ): Promise<AuthResult> => {
-    if (!supabase) {
-      return {
-        error: 'Supabase is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to connect sign-up.',
-      };
-    }
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -107,11 +92,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const sendMagicLink = async (email: string): Promise<AuthResult> => {
-    if (!supabase) {
-      return {
-        error: 'Supabase is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first.',
-      };
-    }
     const redirectTo =
       typeof window !== 'undefined' ? window.location.origin : undefined;
     const { error } = await supabase.auth.signInWithOtp({
@@ -125,11 +105,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const sendPasswordReset = async (email: string): Promise<AuthResult> => {
-    if (!supabase) {
-      return {
-        error: 'Supabase is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first.',
-      };
-    }
     const redirectTo =
       typeof window !== 'undefined' ? window.location.origin : undefined;
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
@@ -140,7 +115,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    if (!supabase) return;
     await supabase.auth.signOut();
   };
 
@@ -150,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         session,
         loading,
-        isConfigured: isSupabaseConfigured,
+        isConfigured: true,
         signInWithEmail,
         signUpWithEmail,
         sendMagicLink,
