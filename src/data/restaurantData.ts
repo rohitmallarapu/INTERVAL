@@ -42,15 +42,22 @@ export interface Reservation {
   createdAt: string;
 }
 
+export type PaymentMethod = 'online-upi' | 'online-link' | 'pay-at-venue';
+
 export interface PlacedOrder {
   id: string;
   orderNumber: string;
   mode: 'Dine-In' | 'Takeaway';
   tableOrName: string;
+  phone?: string;
+  pickupTime?: string;
   items: { id: string; name: string; qty: number; price: number; image: string }[];
   subtotal: number;
+  packagingFee?: number;
   gst: number;
   total: number;
+  paymentMethod?: PaymentMethod;
+  paymentRef?: string;
   notes?: string;
   createdAt: string;
 }

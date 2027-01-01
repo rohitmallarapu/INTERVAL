@@ -6,6 +6,7 @@ import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { MenuSection } from './components/MenuSection';
 import { QrMenuSection } from './components/QrMenuSection';
+import { QrMenuCardView } from './components/QrMenuCardView';
 import { GallerySection } from './components/GallerySection';
 import { ReservationSection } from './components/ReservationSection';
 import { ContactFooter } from './components/ContactFooter';
@@ -44,9 +45,26 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
+function formatTableParam(raw: string | null): string | null {
+  if (!raw) return null;
+  return raw
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 function RestaurantShell() {
   const [selectedCategory, setSelectedCategory] = useState<MenuCategory>('All');
   const [showAuth, setShowAuth] = useState(false);
+  const [qrView, setQrView] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('view') === 'menu';
+  });
+  const [qrTable, setQrTable] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return formatTableParam(new URLSearchParams(window.location.search).get('table'));
+  });
   const [shortlist, setShortlist] = useState<Record<string, number>>(() => {
     try {
       const raw = localStorage.getItem(SHORTLIST_KEY);
@@ -109,6 +127,28 @@ function RestaurantShell() {
     'Inquiry for INTERVAL Restaurant'
   )}`;
 
+  const openQrMenuCard = (tableLabel: string) => {
+    setQrTable(tableLabel);
+    setQrView(true);
+    try {
+      const slug = tableLabel.toLowerCase().replace(/\s+/g, '-');
+      window.history.replaceState({}, '', `${window.location.pathname}?view=menu&table=${encodeURIComponent(slug)}`);
+    } catch {
+      // ignore history errors
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const exitQrMenuCard = () => {
+    setQrView(false);
+    try {
+      window.history.replaceState({}, '', window.location.pathname);
+    } catch {
+      // ignore history errors
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   if (showAuth) {
     return (
       <AuthPage
@@ -122,39 +162,50 @@ function RestaurantShell() {
 
   return (
     <div className="min-h-screen bg-[#F5EFE5] text-[#30251F] flex flex-col">
-      <a
-        href="#menu"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#30251F] focus:text-[#F5EFE5] focus:rounded-md"
-      >
-        Skip to menu
-      </a>
-
-      <Navbar
-        shortlistCount={shortlistCount}
-        onOpenShortlist={() => setDrawerOpen(true)}
-        onOpenAuth={() => {
-          setShowAuth(true);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-
-      <main className={`flex-1 ${hasCartItems ? 'pb-24 sm:pb-24' : ''}`}>
-        <HeroSection
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-        />
-        <MenuSection
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
+      {qrView ? (
+        <QrMenuCardView
+          tableLabel={qrTable}
           shortlist={shortlist}
           onUpdateQty={handleUpdateQty}
+          onExitQrView={exitQrMenuCard}
         />
-        <AboutSection />
-        <QrMenuSection />
-        <GallerySection />
-        <ReservationSection />
-        <ContactFooter />
-      </main>
+      ) : (
+        <>
+          <a
+            href="#menu"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#30251F] focus:text-[#F5EFE5] focus:rounded-md"
+          >
+            Skip to menu
+          </a>
+
+          <Navbar
+            shortlistCount={shortlistCount}
+            onOpenShortlist={() => setDrawerOpen(true)}
+            onOpenAuth={() => {
+              setShowAuth(true);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+
+          <main className={`flex-1 ${hasCartItems ? 'pb-24 sm:pb-24' : ''}`}>
+            <HeroSection
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+            />
+            <MenuSection
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+              shortlist={shortlist}
+              onUpdateQty={handleUpdateQty}
+            />
+            <AboutSection />
+            <QrMenuSection onPreviewMenuCard={openQrMenuCard} />
+            <GallerySection />
+            <ReservationSection />
+            <ContactFooter />
+          </main>
+        </>
+      )}
 
       {/* Swiggy / Zomato style floating bottom Cart Bar */}
       {hasCartItems && !drawerOpen && (
@@ -237,6 +288,7 @@ function RestaurantShell() {
 
       <TableListDrawer
         open={drawerOpen}
+        defaultTable={qrTable}
         shortlist={shortlist}
         onClose={() => setDrawerOpen(false)}
         onUpdateQty={handleUpdateQty}

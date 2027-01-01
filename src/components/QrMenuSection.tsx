@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Check, Copy, Printer, QrCode } from 'lucide-react';
+import { Check, Copy, ExternalLink, Printer, QrCode } from 'lucide-react';
 import { RESTAURANT_INFO } from '../data/restaurantData';
 
 const TABLE_OPTIONS = [
@@ -12,7 +12,11 @@ const TABLE_OPTIONS = [
   'Courtyard 05',
 ];
 
-export function QrMenuSection() {
+export function QrMenuSection({
+  onPreviewMenuCard,
+}: {
+  onPreviewMenuCard?: (tableLabel: string) => void;
+}) {
   const [selectedTable, setSelectedTable] = useState('Table 12');
   const [copied, setCopied] = useState(false);
 
@@ -22,7 +26,7 @@ export function QrMenuSection() {
         ? `${window.location.origin}${window.location.pathname}`
         : 'https://intervalhyderabad.in';
     const param = encodeURIComponent(selectedTable.toLowerCase().replace(/\s+/g, '-'));
-    return `${base}?table=${param}#menu-catalogue`;
+    return `${base}?view=menu&table=${param}`;
   }, [selectedTable]);
 
   const handleCopy = async () => {
@@ -83,11 +87,21 @@ export function QrMenuSection() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3.5">
+            <div className="flex flex-wrap items-center gap-3">
+              {onPreviewMenuCard && (
+                <button
+                  type="button"
+                  onClick={() => onPreviewMenuCard(selectedTable)}
+                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white bg-[#704B35] hover:bg-[#5B3C29] transition-colors rounded-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55]"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>Preview Menu Card</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handlePrint}
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-[#30251F] hover:bg-[#704B35] transition-colors rounded-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55]"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white bg-[#30251F] hover:bg-[#704B35] transition-colors rounded-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55]"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print Table Tent</span>
