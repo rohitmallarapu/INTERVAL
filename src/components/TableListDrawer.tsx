@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Minus, Plus, Trash2, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { MENU_ITEMS, type PlacedOrder } from '../data/restaurantData';
+import { MENU_ITEMS, toThumbPath, type PlacedOrder } from '../data/restaurantData';
 import { supabase } from '../lib/supabase';
 import { ResilientImage } from './ResilientImage';
 
@@ -228,9 +228,12 @@ export function TableListDrawer({
                   <div key={item.id} className="p-3.5 flex items-center gap-3">
                     <div className="w-14 h-14 rounded-lg overflow-hidden bg-[#E5D5C0] shrink-0">
                       <ResilientImage
-                        src={item.image}
+                        src={toThumbPath(item.image)}
                         alt={item.imageAlt}
                         fallbackLabel={item.name}
+                        width={56}
+                        height={56}
+                        loading="lazy"
                         className="w-full h-full object-cover"
                       />
                     </div>

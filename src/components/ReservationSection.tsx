@@ -1,19 +1,23 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { Calendar, CheckCircle2, Clock, Trash2, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import type { Reservation } from '../data/restaurantData';
+import { RESTAURANT_INFO, type Reservation } from '../data/restaurantData';
 import { supabase } from '../lib/supabase';
 
 const STORAGE_KEY = 'interval_reservations_v1';
 
 const TIME_SLOTS = [
-  '12:30 PM',
-  '1:30 PM',
-  '2:30 PM',
+  '10:00 AM',
+  '11:00 AM',
+  '12:00 PM',
+  '1:00 PM',
+  '2:00 PM',
+  '3:00 PM',
+  '5:00 PM',
+  '6:00 PM',
   '7:00 PM',
-  '7:45 PM',
-  '8:30 PM',
-  '9:15 PM',
+  '8:00 PM',
+  '9:00 PM',
   '10:00 PM',
 ];
 
@@ -24,21 +28,49 @@ const SEATING_OPTIONS: Reservation['seating'][] = [
   'Private Table',
 ];
 
-function getTodayIso(): string {
-  const now = new Date();
+function getTodayIso(now = new Date()): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 
+function parseTimeSlotToMinutes(slot: string): number {
+  const match = slot.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return 0;
+  let hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const period = match[3].toUpperCase();
+  if (period === 'PM' && hours !== 12) hours += 12;
+  if (period === 'AM' && hours === 12) hours = 0;
+  return hours * 60 + minutes;
+}
+
+function isSlotExpired(slot: string, selectedDate: string, now: Date): boolean {
+  const todayIso = getTodayIso(now);
+  if (selectedDate < todayIso) return true;
+  if (selectedDate > todayIso) return false;
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  return parseTimeSlotToMinutes(slot) <= currentMinutes;
+}
+
+function getNextAvailableSlot(selectedDate: string, now: Date): string {
+  return TIME_SLOTS.find((slot) => !isSlotExpired(slot, selectedDate, now)) ?? '';
+}
+
 export function ReservationSection() {
   const { user } = useAuth();
+  const [now, setNow] = useState(() => new Date());
+  const todayIso = getTodayIso(now);
   const [guestName, setGuestName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [date, setDate] = useState(getTodayIso());
-  const [timeSlot, setTimeSlot] = useState('7:45 PM');
+  const [date, setDate] = useState(() => getTodayIso());
+  const [timeSlot, setTimeSlot] = useState(() => {
+    const current = new Date();
+    const today = getTodayIso(current);
+    return getNextAvailableSlot(today, current) || TIME_SLOTS[0];
+  });
   const [guests, setGuests] = useState(4);
   const [seating, setSeating] = useState<Reservation['seating']>('Arched Alcove');
   const [occasion, setOccasion] = useState('Casual Dining');
@@ -53,6 +85,27 @@ export function ReservationSection() {
       return [];
     }
   });
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setNow(new Date());
+    }, 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const availableSlots = TIME_SLOTS.filter((slot) => !isSlotExpired(slot, date, now));
+  const isToday = date === todayIso;
+  const allSlotsExpired = availableSlots.length === 0;
+
+  useEffect(() => {
+    if (!date) return;
+    if (!timeSlot || isSlotExpired(timeSlot, date, now)) {
+      const next = getNextAvailableSlot(date, now);
+      if (next !== timeSlot) {
+        setTimeSlot(next);
+      }
+    }
+  }, [date, now, timeSlot]);
 
   useEffect(() => {
     try {
@@ -122,6 +175,23 @@ export function ReservationSection() {
     }
     if (!date) {
       setError('Please choose a reservation date.');
+      return;
+    }
+    const freshNow = new Date();
+    setNow(freshNow);
+    const freshToday = getTodayIso(freshNow);
+    if (date < freshToday) {
+      setError('Please choose today or a future date.');
+      return;
+    }
+    if (!timeSlot || isSlotExpired(timeSlot, date, freshNow)) {
+      const nextOpen = getNextAvailableSlot(date, freshNow);
+      setTimeSlot(nextOpen);
+      setError(
+        nextOpen
+          ? 'That time slot has just passed. We moved your selection to the next available slot — please review and confirm.'
+          : 'All time slots for today have passed. Please choose a later date.'
+      );
       return;
     }
 
@@ -226,7 +296,7 @@ export function ReservationSection() {
                 <div>
                   <p className="font-medium text-[#30251F]">Service Hours</p>
                   <p className="text-[13.5px] text-[#30251F]/72 tabular-nums">
-                    Mon – Thu: 12:00 PM – 11:00 PM · Fri – Sun: 12:00 PM – 11:45 PM
+                    Mon – Thu: 10:00 AM – 11:00 PM · Fri – Sun: 10:00 AM – 11:45 PM
                   </p>
                 </div>
               </div>
@@ -235,8 +305,14 @@ export function ReservationSection() {
                 <div>
                   <p className="font-medium text-[#30251F]">Private Gatherings</p>
                   <p className="text-[13.5px] text-[#30251F]/72">
-                    For parties of 10 or more, call +91 40 2355 4810 so our chef can curate a
-                    shared menu.
+                    For parties of 10 or more, call{' '}
+                    <a
+                      href={`tel:${RESTAURANT_INFO.phone.replace(/\s+/g, '')}`}
+                      className="font-medium text-[#704B35] hover:underline tabular-nums"
+                    >
+                      {RESTAURANT_INFO.phone}
+                    </a>{' '}
+                    so our chef can curate a shared menu.
                   </p>
                 </div>
               </div>
@@ -332,7 +408,14 @@ export function ReservationSection() {
 
                   <button
                     type="button"
-                    onClick={() => setLatestConfirmed(null)}
+                    onClick={() => {
+                      const freshNow = new Date();
+                      setNow(freshNow);
+                      if (!timeSlot || isSlotExpired(timeSlot, date, freshNow)) {
+                        setTimeSlot(getNextAvailableSlot(date, freshNow));
+                      }
+                      setLatestConfirmed(null);
+                    }}
                     className="px-6 py-3 text-sm font-medium text-white bg-[#704B35] hover:bg-[#5B3C29] transition-colors rounded-md cursor-pointer"
                   >
                     Make Another Reservation
@@ -390,9 +473,12 @@ export function ReservationSection() {
                           id="res-date"
                           type="date"
                           required
-                          min={getTodayIso()}
+                          min={todayIso}
                           value={date}
-                          onChange={(e) => setDate(e.target.value)}
+                          onChange={(e) => {
+                            setError('');
+                            setDate(e.target.value);
+                          }}
                           className="w-full px-3.5 py-2.5 text-sm bg-[#F5EFE5]/60 border border-[#E5D5C0] rounded-md text-[#30251F] tabular-nums focus:outline-none focus:bg-white focus:border-[#A77B55] focus:ring-2 focus:ring-[#A77B55]/20"
                         />
                       </div>
@@ -443,24 +529,50 @@ export function ReservationSection() {
 
                   {/* Time slot selector */}
                   <div>
-                    <p className="text-[13px] font-medium text-[#30251F] mb-2">
-                      Preferred Time Slot
-                    </p>
-                    <div className="grid grid-cols-4 gap-2">
-                      {TIME_SLOTS.map((slot) => (
-                        <button
-                          key={slot}
-                          type="button"
-                          onClick={() => setTimeSlot(slot)}
-                          className={`py-2 px-2 text-[12px] sm:text-[12.5px] font-medium rounded-md tabular-nums transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55] ${
-                            timeSlot === slot
-                              ? 'bg-[#30251F] text-[#F5EFE5]'
-                              : 'bg-[#F5EFE5] text-[#30251F]/80 border border-[#E5D5C0] hover:border-[#A77B55]'
-                          }`}
-                        >
-                          {slot}
-                        </button>
-                      ))}
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                      <p className="text-[13px] font-medium text-[#30251F]">
+                        Preferred Time Slot
+                      </p>
+                      <span className="text-[11.5px] text-[#704B35]">
+                        {allSlotsExpired
+                          ? 'All slots for today have passed — please pick a later date'
+                          : isToday
+                            ? 'Past slots close automatically'
+                            : 'All time slots open'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {TIME_SLOTS.map((slot) => {
+                        const expired = isSlotExpired(slot, date, now);
+                        const selected = !expired && timeSlot === slot;
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            disabled={expired}
+                            aria-disabled={expired}
+                            onClick={() => {
+                              if (expired) return;
+                              setError('');
+                              setTimeSlot(slot);
+                            }}
+                            className={`py-2 px-2 text-[12px] sm:text-[12.5px] font-medium rounded-md tabular-nums transition-colors flex flex-col items-center justify-center leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55] ${
+                              expired
+                                ? 'bg-[#E5D5C0]/40 text-[#30251F]/35 border border-[#E5D5C0]/70 cursor-not-allowed'
+                                : selected
+                                  ? 'bg-[#30251F] text-[#F5EFE5] cursor-pointer'
+                                  : 'bg-[#F5EFE5] text-[#30251F]/80 border border-[#E5D5C0] hover:border-[#A77B55] cursor-pointer'
+                            }`}
+                          >
+                            <span className={expired ? 'line-through' : ''}>{slot}</span>
+                            {expired && (
+                              <span className="text-[10px] font-normal tracking-wide uppercase mt-0.5 no-underline">
+                                Closed
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -538,9 +650,15 @@ export function ReservationSection() {
                     </span>
                     <button
                       type="submit"
-                      className="px-8 py-3.5 text-sm font-medium text-white bg-[#704B35] hover:bg-[#5B3C29] transition-colors rounded-md whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55] focus-visible:ring-offset-2"
+                      disabled={allSlotsExpired}
+                      aria-disabled={allSlotsExpired}
+                      className={`px-8 py-3.5 text-sm font-medium text-white rounded-md whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55] focus-visible:ring-offset-2 ${
+                        allSlotsExpired
+                          ? 'bg-[#704B35]/40 cursor-not-allowed'
+                          : 'bg-[#704B35] hover:bg-[#5B3C29] cursor-pointer'
+                      }`}
                     >
-                      Confirm Reservation
+                      {allSlotsExpired ? 'Choose Another Date' : 'Confirm Reservation'}
                     </button>
                   </div>
                 </form>

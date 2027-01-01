@@ -21,6 +21,23 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function formatAuthError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('rate limit') || lower.includes('too many requests')) {
+    return 'Email limit reached on Supabase. Please wait a while before requesting another email, or turn off "Confirm email" in Supabase Authentication → Providers → Email to sign up instantly.';
+  }
+  if (lower.includes('invalid login credentials')) {
+    return 'Incorrect email or password. Please check your details and try again.';
+  }
+  if (lower.includes('email not confirmed')) {
+    return 'Please confirm your email address from your inbox before signing in.';
+  }
+  if (lower.includes('already registered')) {
+    return 'An account with this email already exists. Please switch to Sign In.';
+  }
+  return message;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -56,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithEmail = async (email: string, password: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
+    if (error) return { error: formatAuthError(error.message) };
     return { message: 'Signed in successfully.' };
   };
 
@@ -72,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         data: { full_name: fullName.trim() },
       },
     });
-    if (error) return { error: error.message };
+    if (error) return { error: formatAuthError(error.message) };
 
     if (data.user && data.session) {
       await supabase.from('profiles').upsert(
@@ -98,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email,
       options: { emailRedirectTo: redirectTo },
     });
-    if (error) return { error: error.message };
+    if (error) return { error: formatAuthError(error.message) };
     return {
       message: 'A sign-in link has been sent to your email. Open it on this device to continue.',
     };
@@ -108,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const redirectTo =
       typeof window !== 'undefined' ? window.location.origin : undefined;
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-    if (error) return { error: error.message };
+    if (error) return { error: formatAuthError(error.message) };
     return {
       message: 'Password reset instructions have been sent to your email.',
     };

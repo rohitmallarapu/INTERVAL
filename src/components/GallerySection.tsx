@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { GALLERY_ITEMS } from '../data/restaurantData';
+import { GALLERY_ITEMS, toThumbPath } from '../data/restaurantData';
 import { ResilientImage } from './ResilientImage';
 
 export function GallerySection() {
@@ -55,8 +55,11 @@ export function GallerySection() {
             >
               <ResilientImage
                 src={item.image}
+                srcSet={`${toThumbPath(item.image)} 400w, ${item.image} 1080w`}
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 alt={item.imageAlt}
                 fallbackLabel={item.title}
+                loading="lazy"
                 className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#30251F]/75 via-[#30251F]/10 to-transparent opacity-85 group-hover:opacity-100 transition-opacity duration-300" />
@@ -100,6 +103,7 @@ export function GallerySection() {
                 src={activeItem.image}
                 alt={activeItem.imageAlt}
                 fallbackLabel={activeItem.title}
+                loading="eager"
                 className="w-full h-full object-cover"
               />
               <button

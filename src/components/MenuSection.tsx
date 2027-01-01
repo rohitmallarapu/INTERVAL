@@ -3,6 +3,7 @@ import { Flame, Minus, Plus, Search, Star, UtensilsCrossed, X } from 'lucide-rea
 import {
   MENU_CATEGORIES,
   MENU_ITEMS,
+  toThumbPath,
   type DietaryFilter,
   type MenuCategory,
   type MenuItem,
@@ -342,9 +343,13 @@ export function MenuSection({
                                 className="block w-full aspect-square rounded-xl overflow-hidden bg-[#E5D5C0] shadow-[0_8px_22px_-12px_rgba(48,37,31,0.28)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55]"
                               >
                                 <ResilientImage
-                                  src={item.image}
+                                  src={toThumbPath(item.image)}
+                                  srcSet={`${toThumbPath(item.image)} 400w, ${item.image} 1080w`}
+                                  sizes="(max-width: 640px) 124px, 152px"
                                   alt={item.imageAlt}
                                   fallbackLabel={item.name}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                                 />
                               </button>
@@ -415,6 +420,7 @@ export function MenuSection({
                 src={previewDish.image}
                 alt={previewDish.imageAlt}
                 fallbackLabel={previewDish.name}
+                loading="eager"
                 className="w-full h-full object-cover"
               />
               <button

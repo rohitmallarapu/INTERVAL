@@ -1,5 +1,5 @@
 import { ArrowRight, Clock, MapPin, Star } from 'lucide-react';
-import { CATEGORY_STRIP, IMAGES, RESTAURANT_INFO, type MenuCategory } from '../data/restaurantData';
+import { CATEGORY_STRIP, IMAGES, RESTAURANT_INFO, toThumbPath, type MenuCategory } from '../data/restaurantData';
 import { ResilientImage } from './ResilientImage';
 
 interface HeroSectionProps {
@@ -24,6 +24,9 @@ export function HeroSection({ selectedCategory, onSelectCategory }: HeroSectionP
               src={IMAGES.heroBiryani}
               alt="Authentic Hyderabadi Dum Biryani in copper handi at INTERVAL"
               fallbackLabel="Hyderabadi Dum Biryani"
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
               className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.03]"
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#30251F]/70 via-[#30251F]/25 to-transparent" />
@@ -45,6 +48,7 @@ export function HeroSection({ selectedCategory, onSelectCategory }: HeroSectionP
                 src={IMAGES.interior}
                 alt="Sunlit arched dining salon inside INTERVAL Hyderabad"
                 fallbackLabel="INTERVAL Dining Room"
+                loading="lazy"
                 className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.03]"
               />
             </div>
@@ -54,6 +58,7 @@ export function HeroSection({ selectedCategory, onSelectCategory }: HeroSectionP
                   src={IMAGES.kebabs}
                   alt="Charcoal grilled tandoori kebab platter"
                   fallbackLabel="Tandoori Kebabs"
+                  loading="lazy"
                   className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.04]"
                 />
               </div>
@@ -62,6 +67,7 @@ export function HeroSection({ selectedCategory, onSelectCategory }: HeroSectionP
                   src={IMAGES.pizza}
                   alt="Wood-fired burrata margherita pizza"
                   fallbackLabel="Wood-Fired Pizza"
+                  loading="lazy"
                   className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.04]"
                 />
               </div>
@@ -167,9 +173,12 @@ export function HeroSection({ selectedCategory, onSelectCategory }: HeroSectionP
                     }`}
                   >
                     <ResilientImage
-                      src={cat.image}
+                      src={toThumbPath(cat.image)}
                       alt={cat.shortLabel}
                       fallbackLabel={cat.shortLabel}
+                      width={96}
+                      height={96}
+                      loading="lazy"
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>

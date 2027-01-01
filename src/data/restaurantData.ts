@@ -56,30 +56,35 @@ export interface PlacedOrder {
 }
 
 export const IMAGES = {
-  heroBiryani: '/src/assets/images/hero_hyderabadi_biryani_1798621532987.jpg',
-  muttonBiryani: '/src/assets/images/dish_mutton_biryani_1798621860849.jpg',
-  interior: '/src/assets/images/about_restaurant_interior_1798621533159.jpg',
-  kebabs: '/src/assets/images/dish_tandoor_kebabs_1798621533253.jpg',
-  paneerTikka: '/src/assets/images/dish_paneer_tikka_1798621859781.jpg',
-  apolloFish: '/src/assets/images/dish_apollo_fish_1798621861139.jpg',
-  curryNaan: '/src/assets/images/dish_butter_curry_naan_1798621534186.jpg',
-  dalMakhani: '/src/assets/images/dish_dal_makhani_1798621860918.jpg',
-  globalFusion: '/src/assets/images/dish_global_fusion_1798621535001.jpg',
-  pizza: '/src/assets/images/dish_woodfired_pizza_1798621861230.jpg',
-  beverages: '/src/assets/images/dish_irani_chai_coldbrew_1798621861260.jpg',
-  dessert: '/src/assets/images/dish_hyderabadi_dessert_1798621535310.jpg',
+  heroBiryani: '/src/assets/images/hero_hyderabadi_biryani_1798621532987.webp',
+  muttonBiryani: '/src/assets/images/dish_mutton_biryani_1798621860849.webp',
+  interior: '/src/assets/images/about_restaurant_interior_1798621533159.webp',
+  kebabs: '/src/assets/images/dish_tandoor_kebabs_1798621533253.webp',
+  paneerTikka: '/src/assets/images/dish_paneer_tikka_1798621859781.webp',
+  apolloFish: '/src/assets/images/dish_apollo_fish_1798621861139.webp',
+  curryNaan: '/src/assets/images/dish_butter_curry_naan_1798621534186.webp',
+  dalMakhani: '/src/assets/images/dish_dal_makhani_1798621860918.webp',
+  globalFusion: '/src/assets/images/dish_global_fusion_1798621535001.webp',
+  pizza: '/src/assets/images/dish_woodfired_pizza_1798621861230.webp',
+  beverages: '/src/assets/images/dish_irani_chai_coldbrew_1798621861260.webp',
+  dessert: '/src/assets/images/dish_hyderabadi_dessert_1798621535310.webp',
 } as const;
+
+export function toThumbPath(src: string): string {
+  return src.replace(/\.webp$/, '_thumb.webp');
+}
 
 export const RESTAURANT_INFO = {
   name: 'INTERVAL',
   tagline: 'Good Food. Beautiful Moments.',
   addressLine1: 'Plot 742, Road No. 36, Jubilee Hills',
   addressLine2: 'Hyderabad, Telangana 500033, India',
-  phone: '+91 40 2355 4810',
-  mobile: '+91 98480 61240',
-  email: 'reservations@intervalhyderabad.in',
-  hoursWeekday: '12:00 PM – 11:00 PM (Mon – Thu)',
-  hoursWeekend: '12:00 PM – 11:45 PM (Fri – Sun)',
+  phone: '+91 91003 50277',
+  mobile: '+91 91003 50277',
+  whatsappNumber: '919100350277',
+  email: 'interval.in@gmail.com',
+  hoursWeekday: '10:00 AM – 11:00 PM (Mon – Thu)',
+  hoursWeekend: '10:00 AM – 11:45 PM (Fri – Sun)',
   rating: '4.8',
   ratingCount: '1.4K+ Dining Ratings',
   costForTwo: '₹1,200 for two',
