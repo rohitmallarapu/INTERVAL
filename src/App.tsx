@@ -163,12 +163,7 @@ function RestaurantShell() {
   return (
     <div className="min-h-screen bg-[#F5EFE5] text-[#30251F] flex flex-col">
       {qrView ? (
-        <QrMenuCardView
-          tableLabel={qrTable}
-          shortlist={shortlist}
-          onUpdateQty={handleUpdateQty}
-          onExitQrView={exitQrMenuCard}
-        />
+        <QrMenuCardView tableLabel={qrTable} onExitQrView={exitQrMenuCard} />
       ) : (
         <>
           <a
@@ -204,96 +199,96 @@ function RestaurantShell() {
             <ReservationSection />
             <ContactFooter />
           </main>
+
+          {/* Swiggy / Zomato style floating bottom Cart Bar */}
+          {hasCartItems && !drawerOpen && (
+            <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] sm:bottom-5 inset-x-0 z-30 px-3 sm:px-5 pointer-events-none print:hidden">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                aria-label={`View cart with ${shortlistCount} ${shortlistCount === 1 ? 'item' : 'items'}, subtotal ₹${shortlistSubtotal}`}
+                className="pointer-events-auto max-w-xl w-full mx-auto bg-[#2E6F40] hover:bg-[#245A33] text-white rounded-2xl px-4 sm:px-5 py-3 shadow-[0_18px_40px_-14px_rgba(30,66,40,0.6)] flex items-center justify-between gap-3 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#30251F] focus-visible:ring-offset-2"
+              >
+                <div className="flex items-center gap-3 min-w-0 text-left">
+                  <div className="flex -space-x-2 shrink-0" aria-hidden="true">
+                    {cartThumbs.map((thumb) => (
+                      <img
+                        key={thumb.id}
+                        src={thumb.src}
+                        alt=""
+                        width={34}
+                        height={34}
+                        className="w-8 h-8 rounded-full object-cover ring-2 ring-[#2E6F40] bg-[#E5D5C0]"
+                      />
+                    ))}
+                  </div>
+                  <div className="min-w-0 leading-tight">
+                    <p className="text-[13.5px] sm:text-[14.5px] font-bold tracking-tight tabular-nums truncate">
+                      {shortlistCount} {shortlistCount === 1 ? 'item' : 'items'} added
+                      <span className="mx-1.5 text-white/60 font-normal">|</span>₹{shortlistSubtotal}
+                    </p>
+                    <p className="text-[11px] text-white/85 truncate mt-0.5">
+                      Plus 5% GST · Tap to review order
+                    </p>
+                  </div>
+                </div>
+
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#2E6F40] text-[13px] font-bold whitespace-nowrap shrink-0 shadow-sm">
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>View Cart</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
+          )}
+
+          {/* Auto-adjusting bottom-right WhatsApp & Email contact logo buttons */}
+          {!drawerOpen && (
+            <div
+              className={`fixed right-3.5 sm:right-6 z-40 flex flex-row items-center gap-2.5 sm:gap-3 transition-all duration-300 ease-out print:hidden ${
+                hasCartItems
+                  ? 'bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] sm:bottom-[96px]'
+                  : 'bottom-[calc(env(safe-area-inset-bottom,0px)+16px)] sm:bottom-6'
+              }`}
+            >
+              <a
+                href={mailHref}
+                aria-label={`Email owner at ${RESTAURANT_INFO.email}`}
+                title={`Email: ${RESTAURANT_INFO.email}`}
+                className="group relative w-12 h-12 shrink-0 rounded-full bg-[#704B35] hover:bg-[#5B3C29] text-white shadow-[0_10px_24px_-6px_rgba(48,37,31,0.45)] flex items-center justify-center transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#30251F] focus-visible:ring-offset-2"
+              >
+                <Mail className="w-5 h-5 shrink-0" />
+                <span className="pointer-events-none hidden sm:block absolute bottom-14 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-md bg-[#30251F] text-[#F5EFE5] text-[11.5px] font-medium whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all shadow-md">
+                  Email Owner
+                </span>
+              </a>
+
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Chat on WhatsApp at ${RESTAURANT_INFO.mobile}`}
+                title={`WhatsApp: ${RESTAURANT_INFO.mobile}`}
+                className="group relative w-12 h-12 shrink-0 rounded-full bg-[#25D366] hover:bg-[#1FB858] text-white shadow-[0_10px_24px_-6px_rgba(37,211,102,0.55)] flex items-center justify-center transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#30251F] focus-visible:ring-offset-2"
+              >
+                <WhatsAppIcon className="w-6 h-6 shrink-0" />
+                <span className="pointer-events-none hidden sm:block absolute bottom-14 right-0 px-2.5 py-1 rounded-md bg-[#30251F] text-[#F5EFE5] text-[11.5px] font-medium whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all shadow-md">
+                  WhatsApp Owner
+                </span>
+              </a>
+            </div>
+          )}
+
+          <TableListDrawer
+            open={drawerOpen}
+            defaultTable={qrTable}
+            shortlist={shortlist}
+            onClose={() => setDrawerOpen(false)}
+            onUpdateQty={handleUpdateQty}
+            onClear={handleClear}
+          />
         </>
       )}
-
-      {/* Swiggy / Zomato style floating bottom Cart Bar */}
-      {hasCartItems && !drawerOpen && (
-        <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] sm:bottom-5 inset-x-0 z-30 px-3 sm:px-5 pointer-events-none print:hidden">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label={`View cart with ${shortlistCount} ${shortlistCount === 1 ? 'item' : 'items'}, subtotal ₹${shortlistSubtotal}`}
-            className="pointer-events-auto max-w-xl w-full mx-auto bg-[#2E6F40] hover:bg-[#245A33] text-white rounded-2xl px-4 sm:px-5 py-3 shadow-[0_18px_40px_-14px_rgba(30,66,40,0.6)] flex items-center justify-between gap-3 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#30251F] focus-visible:ring-offset-2"
-          >
-            <div className="flex items-center gap-3 min-w-0 text-left">
-              <div className="flex -space-x-2 shrink-0" aria-hidden="true">
-                {cartThumbs.map((thumb) => (
-                  <img
-                    key={thumb.id}
-                    src={thumb.src}
-                    alt=""
-                    width={34}
-                    height={34}
-                    className="w-8 h-8 rounded-full object-cover ring-2 ring-[#2E6F40] bg-[#E5D5C0]"
-                  />
-                ))}
-              </div>
-              <div className="min-w-0 leading-tight">
-                <p className="text-[13.5px] sm:text-[14.5px] font-bold tracking-tight tabular-nums truncate">
-                  {shortlistCount} {shortlistCount === 1 ? 'item' : 'items'} added
-                  <span className="mx-1.5 text-white/60 font-normal">|</span>₹{shortlistSubtotal}
-                </p>
-                <p className="text-[11px] text-white/85 truncate mt-0.5">
-                  Plus 5% GST · Tap to review order
-                </p>
-              </div>
-            </div>
-
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#2E6F40] text-[13px] font-bold whitespace-nowrap shrink-0 shadow-sm">
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>View Cart</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* Auto-adjusting bottom-right WhatsApp & Email contact logo buttons */}
-      {!drawerOpen && (
-        <div
-          className={`fixed right-3.5 sm:right-6 z-40 flex flex-row items-center gap-2.5 sm:gap-3 transition-all duration-300 ease-out print:hidden ${
-            hasCartItems
-              ? 'bottom-[calc(env(safe-area-inset-bottom,0px)+92px)] sm:bottom-[96px]'
-              : 'bottom-[calc(env(safe-area-inset-bottom,0px)+16px)] sm:bottom-6'
-          }`}
-        >
-          <a
-            href={mailHref}
-            aria-label={`Email owner at ${RESTAURANT_INFO.email}`}
-            title={`Email: ${RESTAURANT_INFO.email}`}
-            className="group relative w-12 h-12 shrink-0 rounded-full bg-[#704B35] hover:bg-[#5B3C29] text-white shadow-[0_10px_24px_-6px_rgba(48,37,31,0.45)] flex items-center justify-center transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#30251F] focus-visible:ring-offset-2"
-          >
-            <Mail className="w-5 h-5 shrink-0" />
-            <span className="pointer-events-none hidden sm:block absolute bottom-14 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-md bg-[#30251F] text-[#F5EFE5] text-[11.5px] font-medium whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all shadow-md">
-              Email Owner
-            </span>
-          </a>
-
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Chat on WhatsApp at ${RESTAURANT_INFO.mobile}`}
-            title={`WhatsApp: ${RESTAURANT_INFO.mobile}`}
-            className="group relative w-12 h-12 shrink-0 rounded-full bg-[#25D366] hover:bg-[#1FB858] text-white shadow-[0_10px_24px_-6px_rgba(37,211,102,0.55)] flex items-center justify-center transition-transform duration-200 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#30251F] focus-visible:ring-offset-2"
-          >
-            <WhatsAppIcon className="w-6 h-6 shrink-0" />
-            <span className="pointer-events-none hidden sm:block absolute bottom-14 right-0 px-2.5 py-1 rounded-md bg-[#30251F] text-[#F5EFE5] text-[11.5px] font-medium whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all shadow-md">
-              WhatsApp Owner
-            </span>
-          </a>
-        </div>
-      )}
-
-      <TableListDrawer
-        open={drawerOpen}
-        defaultTable={qrTable}
-        shortlist={shortlist}
-        onClose={() => setDrawerOpen(false)}
-        onUpdateQty={handleUpdateQty}
-        onClear={handleClear}
-      />
     </div>
   );
 }

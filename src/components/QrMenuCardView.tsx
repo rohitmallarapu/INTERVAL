@@ -1,386 +1,506 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
-  ArrowLeft,
-  Clock,
-  Flame,
-  MapPin,
-  Minus,
-  Plus,
-  Search,
-  Star,
-  UtensilsCrossed,
-} from 'lucide-react';
-import {
-  MENU_CATEGORIES,
   MENU_ITEMS,
   RESTAURANT_INFO,
   toThumbPath,
-  type DietaryFilter,
   type MenuCategory,
+  type MenuItem,
 } from '../data/restaurantData';
 import { ResilientImage } from './ResilientImage';
 
 interface QrMenuCardViewProps {
   tableLabel: string | null;
-  shortlist: Record<string, number>;
-  onUpdateQty: (id: string, delta: number) => void;
   onExitQrView: () => void;
 }
 
-function DietaryMark({ dietary }: { dietary: 'Veg' | 'Non-Veg' }) {
+const CHAPTER_ORDER: {
+  category: Exclude<MenuCategory, 'All'>;
+  subtitle: string;
+  chapterNo: string;
+}[] = [
+  { category: 'Hyderabadi Biryanis', subtitle: 'Copper Handi Dum Classics', chapterNo: 'I' },
+  { category: 'Kebabs & Starters', subtitle: 'Live Charcoal & Small Plates', chapterNo: 'II' },
+  { category: 'Curries & Breads', subtitle: 'Slow-Simmered Gravies & Naan', chapterNo: 'III' },
+  { category: 'Global Plates', subtitle: 'Sourdough, Pasta & Fusion', chapterNo: 'IV' },
+  { category: 'Beverages', subtitle: 'Chai, Cold Brew & Coolers', chapterNo: 'V' },
+  { category: 'Desserts', subtitle: 'Traditional Mithai & Sweet Finales', chapterNo: 'VI' },
+];
+
+type BookPage =
+  | { kind: 'cover' }
+  | {
+      kind: 'chapter';
+      category: Exclude<MenuCategory, 'All'>;
+      subtitle: string;
+      chapterNo: string;
+      items: MenuItem[];
+      pageNumber: number;
+    }
+  | { kind: 'back' };
+
+function VegMark({ dietary }: { dietary: 'Veg' | 'Non-Veg' }) {
   const isVeg = dietary === 'Veg';
   return (
     <span
       title={isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
       aria-label={isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
-      className={`inline-flex items-center justify-center w-4 h-4 rounded-[3px] border shrink-0 ${
+      className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded-[2px] border shrink-0 translate-y-[1px] ${
         isVeg ? 'border-[#2E6F40]' : 'border-[#9B2C2C]'
       }`}
     >
       {isVeg ? (
-        <span className="w-2 h-2 rounded-full bg-[#2E6F40]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[#2E6F40]" />
       ) : (
-        <span className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-b-[7px] border-b-[#9B2C2C]" />
+        <span className="w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-b-[5.5px] border-b-[#9B2C2C]" />
       )}
     </span>
   );
 }
 
-export function QrMenuCardView({
+function ChapterPage({
+  page,
+  side,
+}: {
+  page: Extract<BookPage, { kind: 'chapter' }>;
+  side: 'left' | 'right' | 'single';
+}) {
+  const featured = page.items[0];
+  const shadowClass =
+    side === 'left'
+      ? 'lg:shadow-[inset_-18px_0_28px_-22px_rgba(48,37,31,0.28)]'
+      : side === 'right'
+        ? 'lg:shadow-[inset_18px_0_28px_-22px_rgba(48,37,31,0.28)]'
+        : '';
+
+  return (
+    <div
+      className={`relative bg-[#FCF8F1] text-[#30251F] px-6 sm:px-9 py-7 sm:py-9 flex flex-col justify-between min-h-[500px] sm:min-h-[560px] ${shadowClass}`}
+    >
+      {/* Subtle inner decorative frame */}
+      <div className="pointer-events-none absolute inset-3 sm:inset-4 border border-[#D9C4AA]/75 rounded-sm" />
+
+      <div className="relative z-10">
+        {/* Chapter heading */}
+        <div className="text-center mb-5">
+          <p className="text-[10.5px] uppercase tracking-[0.26em] text-[#A77B55] font-medium mb-1">
+            Chapter {page.chapterNo}
+          </p>
+          <h2 className="font-serif text-2xl sm:text-[26px] font-semibold text-[#30251F] leading-tight">
+            {page.category}
+          </h2>
+          <p className="font-serif italic text-[13px] text-[#704B35] mt-0.5">{page.subtitle}</p>
+          <div className="mt-3 flex items-center justify-center gap-2" aria-hidden="true">
+            <span className="h-px w-10 bg-[#C69C6D]/70" />
+            <span className="w-1.5 h-1.5 rotate-45 bg-[#A77B55]" />
+            <span className="h-px w-10 bg-[#C69C6D]/70" />
+          </div>
+        </div>
+
+        {/* Framed chapter photo */}
+        {featured && (
+          <div className="mb-5 mx-auto max-w-[260px] sm:max-w-[300px] rounded-xl overflow-hidden border border-[#D9C4AA] bg-[#E5D5C0] shadow-[0_8px_20px_-14px_rgba(48,37,31,0.35)] aspect-[16/9]">
+            <ResilientImage
+              src={toThumbPath(featured.image)}
+              srcSet={`${toThumbPath(featured.image)} 400w, ${featured.image} 1080w`}
+              sizes="300px"
+              alt={featured.imageAlt}
+              fallbackLabel={page.category}
+              loading="eager"
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
+
+        {/* Printed fine-dining menu entries with dotted leader lines */}
+        <div className="space-y-4">
+          {page.items.map((item) => (
+            <div key={item.id}>
+              <div className="flex items-baseline gap-2">
+                <VegMark dietary={item.dietary} />
+                <h3 className="font-serif text-[15.5px] sm:text-[16.5px] font-semibold text-[#30251F] leading-snug">
+                  {item.name}
+                </h3>
+                <span
+                  aria-hidden="true"
+                  className="flex-1 min-w-[14px] border-b border-dotted border-[#C6A984] -translate-y-1"
+                />
+                <span className="font-serif text-[15.5px] font-semibold text-[#704B35] tabular-nums shrink-0">
+                  ₹{item.price}
+                </span>
+              </div>
+              <p className="text-[12px] leading-[1.55] text-[#30251F]/72 mt-1 pl-5">
+                {item.description}
+              </p>
+              <p className="text-[10.5px] tracking-wide text-[#A77B55] font-medium mt-0.5 pl-5">
+                {item.serves}
+                {item.spiceLevel ? ` · ${item.spiceLevel}` : ''}
+                {item.bestseller ? ' · Bestseller' : ''}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Page footer */}
+      <div className="relative z-10 mt-6 pt-3 flex items-center justify-between text-[11px] text-[#704B35]/80 font-serif">
+        <span className="italic">{RESTAURANT_INFO.name}</span>
+        <span className="tabular-nums tracking-widest">— {page.pageNumber} —</span>
+      </div>
+    </div>
+  );
+}
+
+function CoverPage({
   tableLabel,
-  shortlist,
-  onUpdateQty,
-  onExitQrView,
-}: QrMenuCardViewProps) {
-  const [selectedCategory, setSelectedCategory] = useState<MenuCategory>('All');
-  const [dietary, setDietary] = useState<DietaryFilter>('All');
-  const [bestsellerOnly, setBestsellerOnly] = useState(false);
-  const [spicyOnly, setSpicyOnly] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  onOpen,
+}: {
+  tableLabel: string | null;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group relative w-full bg-[#30251F] text-[#F5EFE5] px-7 sm:px-12 py-14 sm:py-16 min-h-[520px] sm:min-h-[580px] flex flex-col items-center justify-between text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C69C6D]"
+    >
+      {/* Embossed gold double border */}
+      <div className="pointer-events-none absolute inset-3.5 sm:inset-5 border border-[#C69C6D]/60 rounded-sm" />
+      <div className="pointer-events-none absolute inset-5 sm:inset-6.5 border border-[#C69C6D]/30 rounded-sm" />
 
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return MENU_ITEMS.filter((item) => {
-      const matchCat = selectedCategory === 'All' || item.category === selectedCategory;
-      const matchDiet = dietary === 'All' || item.dietary === dietary;
-      const matchBest = !bestsellerOnly || Boolean(item.bestseller);
-      const matchSpicy = !spicyOnly || item.spiceLevel === 'Spicy';
-      const matchQ =
-        !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q);
-      return matchCat && matchDiet && matchBest && matchSpicy && matchQ;
+      <div className="relative z-10 pt-2">
+        <p className="text-[11px] uppercase tracking-[0.3em] text-[#E5D5C0]/80">
+          {tableLabel ? tableLabel : 'Jubilee Hills · Hyderabad'}
+        </p>
+      </div>
+
+      <div className="relative z-10 my-6">
+        <p className="text-[11px] uppercase tracking-[0.28em] text-[#C69C6D] mb-4">
+          The Dining Menu
+        </p>
+        <h1 className="font-serif text-[clamp(2.8rem,7vw,4.25rem)] font-semibold tracking-[0.18em] text-white leading-none pl-[0.18em]">
+          {RESTAURANT_INFO.name}
+        </h1>
+        <div className="my-5 flex items-center justify-center gap-3" aria-hidden="true">
+          <span className="h-px w-12 bg-[#C69C6D]/60" />
+          <span className="w-2 h-2 rotate-45 border border-[#C69C6D]" />
+          <span className="h-px w-12 bg-[#C69C6D]/60" />
+        </div>
+        <p className="font-serif italic text-[17px] sm:text-[19px] text-[#E5D5C0]">
+          {RESTAURANT_INFO.tagline}
+        </p>
+        <p className="text-[12px] text-[#E5D5C0]/65 mt-3 max-w-xs mx-auto leading-relaxed">
+          Hyderabadi Dum Biryanis · Charcoal Kebabs · Global Plates · Beverages &amp; Mithai
+        </p>
+      </div>
+
+      <div className="relative z-10 pb-1">
+        <span className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-[#C69C6D]/70 bg-[#3B2E26] group-hover:bg-[#704B35] text-[13px] font-medium tracking-wide text-[#F5EFE5] transition-colors">
+          <BookOpen className="w-4 h-4 text-[#E5D5C0]" />
+          <span>Open Menu</span>
+        </span>
+      </div>
+    </button>
+  );
+}
+
+function BackCoverPage({ onReturnToCover }: { onReturnToCover: () => void }) {
+  return (
+    <div className="relative bg-[#30251F] text-[#F5EFE5] px-7 sm:px-10 py-14 min-h-[520px] sm:min-h-[580px] flex flex-col items-center justify-between text-center">
+      <div className="pointer-events-none absolute inset-3.5 sm:inset-5 border border-[#C69C6D]/60 rounded-sm" />
+      <div className="pointer-events-none absolute inset-5 sm:inset-6.5 border border-[#C69C6D]/30 rounded-sm" />
+
+      <p className="relative z-10 text-[11px] uppercase tracking-[0.28em] text-[#C69C6D]">
+        Est. Jubilee Hills
+      </p>
+
+      <div className="relative z-10 space-y-4 my-6">
+        <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-[0.14em] text-white pl-[0.14em]">
+          {RESTAURANT_INFO.name}
+        </h2>
+        <div className="flex items-center justify-center gap-3" aria-hidden="true">
+          <span className="h-px w-10 bg-[#C69C6D]/60" />
+          <span className="w-1.5 h-1.5 rotate-45 bg-[#C69C6D]" />
+          <span className="h-px w-10 bg-[#C69C6D]/60" />
+        </div>
+        <p className="font-serif italic text-[16px] text-[#E5D5C0]">
+          Thank you for dining with us.
+        </p>
+        <div className="pt-3 space-y-1.5 text-[12.5px] text-[#E5D5C0]/80 leading-relaxed">
+          <p>{RESTAURANT_INFO.addressLine1}</p>
+          <p>{RESTAURANT_INFO.addressLine2}</p>
+          <p className="tabular-nums pt-1">{RESTAURANT_INFO.hoursWeekday}</p>
+          <p className="tabular-nums">{RESTAURANT_INFO.hoursWeekend}</p>
+          <p className="pt-1 text-[#C69C6D] tabular-nums">{RESTAURANT_INFO.mobile}</p>
+        </div>
+        <p className="text-[11px] text-[#E5D5C0]/55 pt-2">
+          All prices are in INR and exclusive of 5% GST.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={onReturnToCover}
+        className="relative z-10 inline-flex items-center gap-2 px-5 py-2 rounded-full border border-[#C69C6D]/65 text-[12.5px] font-medium text-[#F5EFE5] hover:bg-[#704B35] transition-colors cursor-pointer"
+      >
+        <ChevronLeft className="w-4 h-4" />
+        <span>Return to Cover</span>
+      </button>
+    </div>
+  );
+}
+
+export function QrMenuCardView({ tableLabel, onExitQrView }: QrMenuCardViewProps) {
+  const pages = useMemo<BookPage[]>(() => {
+    const chapters: BookPage[] = CHAPTER_ORDER.map((ch, idx) => ({
+      kind: 'chapter',
+      category: ch.category,
+      subtitle: ch.subtitle,
+      chapterNo: ch.chapterNo,
+      items: MENU_ITEMS.filter((item) => item.category === ch.category),
+      pageNumber: idx + 1,
+    }));
+    return [{ kind: 'cover' }, ...chapters, { kind: 'back' }];
+  }, []);
+
+  // Desktop spreads: [0] = cover, [1,2], [3,4], [5,6], [7] = back cover
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
+  );
+  const [pageIndex, setPageIndex] = useState(0);
+  const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // Snap to valid spread start when resizing to desktop
+  useEffect(() => {
+    if (!isDesktop) return;
+    setPageIndex((curr) => {
+      if (curr === 0 || curr === pages.length - 1) return curr;
+      return curr % 2 === 1 ? curr : curr - 1;
     });
-  }, [selectedCategory, dietary, bestsellerOnly, spicyOnly, searchQuery]);
+  }, [isDesktop, pages.length]);
 
-  const groupedItems = useMemo(() => {
-    const map = new Map<string, typeof MENU_ITEMS>();
-    for (const item of filteredItems) {
-      const list = map.get(item.category) ?? [];
-      list.push(item);
-      map.set(item.category, list);
+  const goNext = () => {
+    setPageIndex((curr) => {
+      if (curr >= pages.length - 1) return curr;
+      if (!isDesktop) return curr + 1;
+      if (curr === 0) return 1;
+      return Math.min(curr + 2, pages.length - 1);
+    });
+  };
+
+  const goPrev = () => {
+    setPageIndex((curr) => {
+      if (curr <= 0) return curr;
+      if (!isDesktop) return curr - 1;
+      if (curr === pages.length - 1) return pages.length - 3;
+      if (curr <= 1) return 0;
+      return Math.max(curr - 2, 1);
+    });
+  };
+
+  const jumpToPage = (target: number) => {
+    if (!isDesktop || target === 0 || target === pages.length - 1) {
+      setPageIndex(target);
+      return;
     }
-    return Array.from(map.entries());
-  }, [filteredItems]);
+    setPageIndex(target % 2 === 1 ? target : target - 1);
+  };
 
-  const resetFilters = () => {
-    setSelectedCategory('All');
-    setDietary('All');
-    setBestsellerOnly(false);
-    setSpicyOnly(false);
-    setSearchQuery('');
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') goNext();
+      if (e.key === 'ArrowLeft') goPrev();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (dx < -45) goNext();
+    if (dx > 45) goPrev();
+  };
+
+  const currentPage = pages[pageIndex];
+  const isSpread =
+    isDesktop && currentPage.kind === 'chapter' && pageIndex + 1 < pages.length - 1;
+  const rightPage = isSpread ? pages[pageIndex + 1] : null;
+  const atStart = pageIndex === 0;
+  const atEnd = pageIndex === pages.length - 1;
+
+  const isBookmarkActive = (idx: number) => {
+    if (idx === pageIndex) return true;
+    if (isSpread && idx === pageIndex + 1) return true;
+    return false;
   };
 
   return (
-    <div className="min-h-screen bg-[#F5EFE5] paper-grain px-3 sm:px-6 py-4 sm:py-8 pb-28">
-      {/* Attractive standalone digital menu card */}
-      <article className="max-w-3xl mx-auto bg-white rounded-3xl border border-[#D9C4AA] shadow-[0_26px_70px_-28px_rgba(48,37,31,0.32)] overflow-hidden">
-        {/* Decorative Menu Card Header */}
-        <header className="relative bg-[#30251F] text-[#F5EFE5] px-5 sm:px-8 pt-6 pb-7">
-          <div className="flex items-center justify-between gap-3 mb-5">
-            <button
-              type="button"
-              onClick={onExitQrView}
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#E5D5C0] hover:text-white transition-colors cursor-pointer"
+    <div className="min-h-screen bg-[#E5D5C0] paper-grain flex flex-col items-center justify-between px-3 sm:px-6 py-4 sm:py-6 select-none">
+      {/* Minimal quiet bar outside the book */}
+      <div className="w-full max-w-5xl flex items-center justify-between gap-3 mb-3 sm:mb-4">
+        <button
+          type="button"
+          onClick={onExitQrView}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium text-[#30251F]/80 hover:text-[#30251F] hover:bg-[#F5EFE5]/70 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Website</span>
+        </button>
+
+        <span className="text-[11.5px] font-medium tracking-[0.14em] uppercase text-[#704B35]">
+          {tableLabel ? `${tableLabel} · Menu Book` : 'Digital Menu Book'}
+        </span>
+      </div>
+
+      {/* Main Book Container with side flip controls */}
+      <div className="w-full max-w-5xl flex-1 flex items-center justify-center gap-2 sm:gap-4 my-auto">
+        <button
+          type="button"
+          onClick={goPrev}
+          disabled={atStart}
+          aria-label="Previous page"
+          className={`hidden sm:flex w-11 h-11 shrink-0 rounded-full items-center justify-center border transition-colors ${
+            atStart
+              ? 'border-[#704B35]/15 text-[#704B35]/25 cursor-not-allowed'
+              : 'border-[#704B35]/35 bg-[#F5EFE5]/90 text-[#30251F] hover:bg-[#30251F] hover:text-[#F5EFE5] cursor-pointer shadow-sm'
+          }`}
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+
+        <div
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          className={`relative w-full transition-all duration-300 ${
+            isSpread ? 'max-w-[920px]' : 'max-w-[460px]'
+          }`}
+        >
+          {/* Hardcover outer book stack shadow */}
+          <div className="rounded-xl p-1.5 sm:p-2 bg-[#231A15] shadow-[0_28px_60px_-20px_rgba(48,37,31,0.58),0_4px_14px_rgba(48,37,31,0.22)]">
+            <div
+              key={`${pageIndex}-${isSpread ? 'spread' : 'single'}`}
+              className={`rounded-lg overflow-hidden animate-fade-up ${
+                isSpread ? 'grid grid-cols-2' : 'block'
+              }`}
+              style={{ animationDuration: '0.32s' }}
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Full Website</span>
-            </button>
+              {currentPage.kind === 'cover' && (
+                <CoverPage tableLabel={tableLabel} onOpen={goNext} />
+              )}
 
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#704B35] text-[#F5EFE5] text-[11.5px] font-semibold tracking-wide">
-              {tableLabel || 'Digital Menu'}
-            </span>
-          </div>
+              {currentPage.kind === 'chapter' && (
+                <ChapterPage
+                  page={currentPage}
+                  side={isSpread ? 'left' : 'single'}
+                />
+              )}
 
-          <div className="text-center">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#E5D5C0]/80 mb-1.5">
-              Welcome to
-            </p>
-            <h1 className="font-serif text-4xl sm:text-5xl tracking-[0.14em] font-semibold text-white leading-none">
-              {RESTAURANT_INFO.name}
-            </h1>
-            <p className="font-serif italic text-[14.5px] text-[#E5D5C0] mt-2">
-              {RESTAURANT_INFO.tagline}
-            </p>
-            <div className="mt-4 pt-4 border-t border-[#F5EFE5]/15 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[12px] text-[#E5D5C0]/85">
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-[#A77B55]" />
-                Jubilee Hills, Hyderabad
-              </span>
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Clock className="w-3.5 h-3.5 text-[#A77B55]" />
-                10:00 AM – 11:00 PM
-              </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-white tabular-nums">
-                <Star className="w-3.5 h-3.5 fill-[#E5D5C0] stroke-[#E5D5C0]" />
-                {RESTAURANT_INFO.rating}
-              </span>
+              {rightPage && rightPage.kind === 'chapter' && (
+                <ChapterPage page={rightPage} side="right" />
+              )}
+
+              {currentPage.kind === 'back' && (
+                <BackCoverPage onReturnToCover={() => setPageIndex(0)} />
+              )}
             </div>
           </div>
-        </header>
 
-        {/* Gold hairline divider */}
-        <div className="h-1 bg-gradient-to-r from-[#704B35] via-[#C69C6D] to-[#704B35]" />
-
-        {/* Sticky compact search & category strip */}
-        <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-[#E5D5C0] px-4 sm:px-7 py-3.5 space-y-3">
-          <div className="relative">
-            <Search className="w-4 h-4 text-[#704B35]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search dishes, biryani, kebabs, drinks..."
-              aria-label="Search menu card"
-              className="w-full pl-10 pr-4 py-2 text-sm bg-[#F5EFE5]/70 border border-[#E5D5C0] rounded-xl text-[#30251F] placeholder:text-[#30251F]/45 focus:outline-none focus:bg-white focus:border-[#A77B55] focus:ring-2 focus:ring-[#A77B55]/20"
+          {/* Center book spine divider on desktop open spreads */}
+          {isSpread && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2 bottom-2 left-1/2 -translate-x-1/2 w-[3px] bg-gradient-to-r from-[#30251F]/25 via-[#30251F]/45 to-[#30251F]/25"
             />
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-            {(['All', 'Veg', 'Non-Veg'] as DietaryFilter[]).map((opt) => {
-              const active = dietary === opt;
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => setDietary(opt)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium rounded-lg border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                    active
-                      ? 'bg-[#30251F] text-[#F5EFE5] border-[#30251F]'
-                      : 'bg-[#F5EFE5]/60 text-[#30251F]/80 border-[#E5D5C0] hover:border-[#A77B55]'
-                  }`}
-                >
-                  {opt === 'Veg' && <DietaryMark dietary="Veg" />}
-                  {opt === 'Non-Veg' && <DietaryMark dietary="Non-Veg" />}
-                  <span>{opt === 'All' ? 'All' : opt === 'Veg' ? 'Pure Veg' : 'Non-Veg'}</span>
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => setBestsellerOnly((v) => !v)}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-medium rounded-lg border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                bestsellerOnly
-                  ? 'bg-[#704B35] text-white border-[#704B35]'
-                  : 'bg-[#F5EFE5]/60 text-[#30251F]/80 border-[#E5D5C0] hover:border-[#A77B55]'
-              }`}
-            >
-              <Star className={`w-3 h-3 ${bestsellerOnly ? 'fill-white' : 'text-[#A77B55]'}`} />
-              <span>Bestsellers</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSpicyOnly((v) => !v)}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-medium rounded-lg border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                spicyOnly
-                  ? 'bg-[#9B2C2C] text-white border-[#9B2C2C]'
-                  : 'bg-[#F5EFE5]/60 text-[#30251F]/80 border-[#E5D5C0] hover:border-[#A77B55]'
-              }`}
-            >
-              <Flame className="w-3 h-3" />
-              <span>Spicy</span>
-            </button>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Menu card categories"
-            className="flex items-center gap-1.5 overflow-x-auto"
-          >
-            {MENU_CATEGORIES.map((category) => {
-              const active = selectedCategory === category;
-              return (
-                <button
-                  key={category}
-                  role="tab"
-                  type="button"
-                  aria-selected={active}
-                  onClick={() => setSelectedCategory(category)}
-                  className={`px-3 py-1.5 text-[12px] font-medium rounded-full whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                    active
-                      ? 'bg-[#704B35] text-white'
-                      : 'bg-[#F5EFE5] text-[#30251F]/75 hover:text-[#30251F]'
-                  }`}
-                >
-                  {category}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Menu Card Body */}
-        <div className="px-4 sm:px-7 py-6 sm:py-8">
-          {groupedItems.length === 0 ? (
-            <div className="py-12 px-5 text-center bg-[#F5EFE5]/60 rounded-2xl border border-[#E5D5C0]">
-              <UtensilsCrossed className="w-7 h-7 mx-auto mb-3 text-[#A77B55]" />
-              <p className="font-serif text-xl text-[#30251F] mb-1">No matching items</p>
-              <p className="text-[13.5px] text-[#30251F]/70 mb-4">
-                Clear your search or filters to see the full menu card.
-              </p>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="px-5 py-2 text-sm font-medium text-white bg-[#704B35] rounded-lg hover:bg-[#5B3C29] transition-colors cursor-pointer"
-              >
-                Show All Items
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-9">
-              {groupedItems.map(([category, items]) => (
-                <section key={category}>
-                  <div className="flex items-center gap-3 mb-4">
-                    <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#30251F] whitespace-nowrap">
-                      {category}
-                    </h2>
-                    <div className="h-px flex-1 bg-[#E5D5C0]" aria-hidden="true" />
-                    <span className="text-[11.5px] text-[#704B35] font-medium tabular-nums shrink-0">
-                      {items.length}
-                    </span>
-                  </div>
-
-                  <div className="divide-y divide-[#F0E6D8]">
-                    {items.map((item) => {
-                      const qty = shortlist[item.id] ?? 0;
-                      return (
-                        <div
-                          key={item.id}
-                          className="py-4 first:pt-1 flex items-start justify-between gap-4"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <DietaryMark dietary={item.dietary} />
-                              {item.bestseller && (
-                                <span className="text-[11px] font-semibold text-[#A77B55] uppercase tracking-wide">
-                                  Bestseller
-                                </span>
-                              )}
-                              {item.signature && (
-                                <span className="text-[11px] font-medium text-[#704B35]">
-                                  Chef&apos;s Special
-                                </span>
-                              )}
-                            </div>
-
-                            <h3 className="font-serif text-[17.5px] sm:text-[19px] font-semibold text-[#30251F] leading-snug">
-                              {item.name}
-                            </h3>
-
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[13px]">
-                              <span className="font-bold text-[#30251F] tabular-nums">
-                                ₹{item.price}
-                              </span>
-                              <span aria-hidden="true" className="text-[#30251F]/25">
-                                ·
-                              </span>
-                              <span className="inline-flex items-center gap-0.5 font-semibold text-[#2E6F40] tabular-nums text-[12px]">
-                                <Star className="w-3 h-3 fill-[#2E6F40] stroke-[#2E6F40]" />
-                                {item.rating}
-                              </span>
-                              <span className="text-[#704B35] text-[12px]">{item.serves}</span>
-                              {item.spiceLevel && (
-                                <span className="text-[#704B35] text-[12px]">
-                                  · {item.spiceLevel}
-                                </span>
-                              )}
-                            </div>
-
-                            <p className="text-[12.5px] sm:text-[13px] leading-[1.55] text-[#30251F]/70 mt-1.5 line-clamp-2">
-                              {item.description}
-                            </p>
-                          </div>
-
-                          {/* Thumbnail + Swiggy/Zomato style ADD control */}
-                          <div className="relative w-[104px] sm:w-[116px] shrink-0 pb-4">
-                            <div className="w-full aspect-square rounded-2xl overflow-hidden bg-[#E5D5C0] border border-[#E5D5C0]">
-                              <ResilientImage
-                                src={toThumbPath(item.image)}
-                                srcSet={`${toThumbPath(item.image)} 400w, ${item.image} 1080w`}
-                                sizes="116px"
-                                alt={item.imageAlt}
-                                fallbackLabel={item.name}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                            <div className="absolute left-1/2 -translate-x-1/2 bottom-0 w-[86px] sm:w-[96px]">
-                              {qty === 0 ? (
-                                <button
-                                  type="button"
-                                  onClick={() => onUpdateQty(item.id, 1)}
-                                  aria-label={`Add ${item.name} to cart`}
-                                  className="w-full py-1.5 text-[12.5px] font-bold tracking-wide text-[#2E6F40] bg-white hover:bg-[#F5EFE5] border border-[#C8DBC9] rounded-lg shadow-[0_6px_14px_-6px_rgba(48,37,31,0.3)] transition-colors cursor-pointer"
-                                >
-                                  ADD
-                                </button>
-                              ) : (
-                                <div className="w-full flex items-center justify-between bg-[#2E6F40] text-white rounded-lg shadow-[0_6px_14px_-6px_rgba(30,66,40,0.45)] px-1 py-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => onUpdateQty(item.id, -1)}
-                                    aria-label={`Remove one ${item.name}`}
-                                    className="w-6 h-5 flex items-center justify-center rounded hover:bg-[#245A33] cursor-pointer"
-                                  >
-                                    <Minus className="w-3.5 h-3.5" />
-                                  </button>
-                                  <span className="text-[12.5px] font-bold tabular-nums">
-                                    {qty}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => onUpdateQty(item.id, 1)}
-                                    aria-label={`Add one more ${item.name}`}
-                                    className="w-6 h-5 flex items-center justify-center rounded hover:bg-[#245A33] cursor-pointer"
-                                  >
-                                    <Plus className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
-            </div>
           )}
-
-          {/* Subtle menu card footer note */}
-          <div className="mt-10 pt-5 border-t border-[#E5D5C0] text-center text-[11.5px] text-[#704B35] space-y-1">
-            <p className="font-medium">Prices exclusive of 5% GST · Takeaway &amp; Online UPI accepted</p>
-            <p className="text-[#30251F]/60">
-              {RESTAURANT_INFO.addressLine1} · {RESTAURANT_INFO.mobile}
-            </p>
-          </div>
         </div>
-      </article>
+
+        <button
+          type="button"
+          onClick={goNext}
+          disabled={atEnd}
+          aria-label="Next page"
+          className={`hidden sm:flex w-11 h-11 shrink-0 rounded-full items-center justify-center border transition-colors ${
+            atEnd
+              ? 'border-[#704B35]/15 text-[#704B35]/25 cursor-not-allowed'
+              : 'border-[#704B35]/35 bg-[#F5EFE5]/90 text-[#30251F] hover:bg-[#30251F] hover:text-[#F5EFE5] cursor-pointer shadow-sm'
+          }`}
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Mobile Prev / Next buttons + Ribbon bookmark tabs */}
+      <div className="w-full max-w-3xl mt-4 space-y-3">
+        <div className="flex sm:hidden items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={goPrev}
+            disabled={atStart}
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[13px] font-medium border transition-colors ${
+              atStart
+                ? 'border-[#704B35]/15 text-[#704B35]/35 bg-[#F5EFE5]/40'
+                : 'border-[#704B35]/30 text-[#30251F] bg-[#F5EFE5] active:bg-[#30251F] active:text-white'
+            }`}
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Prev Page</span>
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            disabled={atEnd}
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[13px] font-medium border transition-colors ${
+              atEnd
+                ? 'border-[#704B35]/15 text-[#704B35]/35 bg-[#F5EFE5]/40'
+                : 'border-[#704B35]/30 text-[#30251F] bg-[#F5EFE5] active:bg-[#30251F] active:text-white'
+            }`}
+          >
+            <span>Next Page</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Quiet chapter bookmark jump strip */}
+        <div className="flex items-center justify-center gap-1.5 overflow-x-auto pb-1">
+          {pages.map((p, idx) => {
+            const label =
+              p.kind === 'cover'
+                ? 'Cover'
+                : p.kind === 'back'
+                  ? 'Info'
+                  : p.category.split(' ')[0];
+            const active = isBookmarkActive(idx);
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => jumpToPage(idx)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#30251F] text-[#F5EFE5]'
+                    : 'bg-[#F5EFE5]/70 text-[#704B35] hover:bg-[#F5EFE5]'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

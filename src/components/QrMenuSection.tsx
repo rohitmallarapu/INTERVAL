@@ -95,7 +95,7 @@ export function QrMenuSection({
                   className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-white bg-[#704B35] hover:bg-[#5B3C29] transition-colors rounded-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55]"
                 >
                   <ExternalLink className="w-4 h-4" />
-                  <span>Preview Menu Card</span>
+                  <span>Preview Menu Book</span>
                 </button>
               )}
               <button
