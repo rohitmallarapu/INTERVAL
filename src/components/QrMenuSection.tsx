@@ -135,12 +135,14 @@ export function QrMenuSection({
           <div className="lg:col-span-6 flex justify-center">
             <div
               id="qr-print-card"
-              className="w-full max-w-[390px] bg-[#F5EFE5] rounded-2xl p-9 sm:p-10 text-center shadow-[0_24px_60px_-24px_rgba(48,37,31,0.28)] border border-[#D9C4AA]"
+              className="w-full max-w-[430px] bg-[#F5EFE5] rounded-2xl p-8 sm:p-10 text-center shadow-[0_24px_60px_-24px_rgba(48,37,31,0.28)] border border-[#D9C4AA]"
             >
-              <p className="font-serif text-2xl tracking-[0.2em] font-semibold text-[#30251F] mb-1">
-                {RESTAURANT_INFO.name}
-              </p>
-              <p className="font-serif italic text-[14px] text-[#704B35] mb-6">
+              <img
+                src={RESTAURANT_INFO.logo}
+                alt="INTERVAL Restaurant — Dine, Relish, Repeat"
+                className="h-36 sm:h-40 w-auto max-w-full mx-auto object-contain mb-2"
+              />
+              <p className="font-serif italic text-[14px] text-[#704B35] mb-5">
                 {RESTAURANT_INFO.tagline}
               </p>
 

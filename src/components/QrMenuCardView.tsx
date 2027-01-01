@@ -178,8 +178,12 @@ function CoverPage({
         <p className="text-[11px] uppercase tracking-[0.28em] text-[#C69C6D] mb-4">
           The Dining Menu
         </p>
-        <h1 className="font-serif text-[clamp(2.8rem,7vw,4.25rem)] font-semibold tracking-[0.18em] text-white leading-none pl-[0.18em]">
-          {RESTAURANT_INFO.name}
+        <h1 className="mx-auto w-full max-w-[360px] bg-[#FCF8F1] rounded-2xl px-4 py-3 sm:px-6 sm:py-4 shadow-[0_14px_32px_-12px_rgba(0,0,0,0.45)] border border-[#C69C6D]/75">
+          <img
+            src={RESTAURANT_INFO.logo}
+            alt="INTERVAL Restaurant — Dine, Relish, Repeat"
+            className="w-full h-auto object-contain"
+          />
         </h1>
         <div className="my-5 flex items-center justify-center gap-3" aria-hidden="true">
           <span className="h-px w-12 bg-[#C69C6D]/60" />
@@ -215,9 +219,13 @@ function BackCoverPage({ onReturnToCover }: { onReturnToCover: () => void }) {
       </p>
 
       <div className="relative z-10 space-y-4 my-6">
-        <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-[0.14em] text-white pl-[0.14em]">
-          {RESTAURANT_INFO.name}
-        </h2>
+        <div className="mx-auto w-full max-w-[300px] bg-[#FCF8F1] rounded-2xl px-4 py-3 shadow-[0_14px_32px_-12px_rgba(0,0,0,0.45)] border border-[#C69C6D]/75">
+          <img
+            src={RESTAURANT_INFO.logo}
+            alt="INTERVAL Restaurant — Dine, Relish, Repeat"
+            className="w-full h-auto object-contain"
+          />
+        </div>
         <div className="flex items-center justify-center gap-3" aria-hidden="true">
           <span className="h-px w-10 bg-[#C69C6D]/60" />
           <span className="w-1.5 h-1.5 rotate-45 bg-[#C69C6D]" />

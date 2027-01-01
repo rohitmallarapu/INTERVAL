@@ -88,8 +88,12 @@ export function HeroSection({ selectedCategory, onSelectCategory }: HeroSectionP
               <span>Global Plates</span>
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight text-[#30251F] leading-tight">
-              {RESTAURANT_INFO.name}
+            <h1 className="leading-none -ml-2 mb-2">
+              <img
+                src={RESTAURANT_INFO.logo}
+                alt="INTERVAL Restaurant — Dine, Relish, Repeat"
+                className="h-36 sm:h-44 lg:h-52 w-auto max-w-full object-contain"
+              />
             </h1>
             <p className="text-[14.5px] sm:text-[15px] text-[#30251F]/78 mt-1.5 max-w-2xl">
               Discover authentic Hyderabadi dum biryanis, smoky kebabs, and contemporary global

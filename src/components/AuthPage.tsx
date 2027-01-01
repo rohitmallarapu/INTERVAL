@@ -173,7 +173,7 @@ export function AuthPage({ onBack }: AuthPageProps) {
   return (
     <div className="min-h-screen bg-[#F5EFE5] paper-grain flex flex-col">
       {/* Compact top bar */}
-      <header className="h-16 border-b border-[#E5D5C0] bg-[#F5EFE5]/95 px-5 sm:px-8 flex items-center justify-between">
+      <header className="h-20 sm:h-24 border-b border-[#E5D5C0] bg-[#F5EFE5]/95 px-5 sm:px-8 flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
@@ -183,9 +183,11 @@ export function AuthPage({ onBack }: AuthPageProps) {
           <span>Back to Menu</span>
         </button>
 
-        <span className="font-serif text-xl font-semibold tracking-[0.18em] text-[#30251F]">
-          {RESTAURANT_INFO.name}
-        </span>
+        <img
+          src={RESTAURANT_INFO.logo}
+          alt="INTERVAL Restaurant"
+          className="h-16 sm:h-20 w-auto object-contain"
+        />
 
         <div className="w-24" aria-hidden="true" />
       </header>
@@ -331,11 +333,15 @@ export function AuthPage({ onBack }: AuthPageProps) {
                 fallbackLabel="INTERVAL Dining"
                 className="absolute inset-0 w-full h-full object-cover opacity-55"
               />
-              <div className="relative z-10">
-                <p className="font-serif text-2xl tracking-[0.2em] font-semibold">
-                  {RESTAURANT_INFO.name}
-                </p>
-                <p className="font-serif italic text-[#E5D5C0] text-sm mt-1">
+              <div className="relative z-10 flex flex-col items-start">
+                <div className="w-full max-w-[270px] bg-[#FCF8F1]/95 rounded-2xl px-4 py-3 border border-[#C69C6D]/65 shadow-md">
+                  <img
+                    src={RESTAURANT_INFO.logo}
+                    alt="INTERVAL Restaurant — Dine, Relish, Repeat"
+                    className="w-full h-auto object-contain"
+                  />
+                </div>
+                <p className="font-serif italic text-[#E5D5C0] text-sm mt-3">
                   {RESTAURANT_INFO.tagline}
                 </p>
               </div>

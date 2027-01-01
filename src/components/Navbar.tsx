@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Menu, ShoppingBag, User, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { RESTAURANT_INFO } from '../data/restaurantData';
 
 interface NavbarProps {
   shortlistCount: number;
@@ -40,13 +41,18 @@ export function Navbar({ shortlistCount, onOpenShortlist, onOpenAuth }: NavbarPr
           : 'bg-[#F5EFE5] border-b border-[#E5D5C0]/70'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
-        {/* Zone 1: Single clean text wordmark */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-20 sm:h-24 flex items-center justify-between gap-4 sm:gap-6">
+        {/* Zone 1: Prominent INTERVAL logo */}
         <a
           href="#home"
-          className="font-serif text-xl sm:text-2xl font-semibold tracking-[0.18em] text-[#30251F] whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55] rounded-sm"
+          aria-label="INTERVAL Restaurant Home"
+          className="flex items-center shrink-0 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55] rounded-sm"
         >
-          INTERVAL
+          <img
+            src={RESTAURANT_INFO.logo}
+            alt="INTERVAL Restaurant — Dine, Relish, Repeat"
+            className="h-[68px] sm:h-[82px] w-auto object-contain drop-shadow-[0_1px_2px_rgba(48,37,31,0.12)]"
+          />
         </a>
 
         {/* Zone 2: Clean single-line text links */}

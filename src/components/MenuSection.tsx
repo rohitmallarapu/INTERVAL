@@ -95,7 +95,7 @@ export function MenuSection({
       id="menu"
       className="bg-white border-t border-[#E5D5C0] py-12 lg:py-16"
     >
-      <div id="menu-browser" className="scroll-mt-20 max-w-7xl mx-auto px-5 sm:px-8">
+      <div id="menu-browser" className="scroll-mt-28 max-w-7xl mx-auto px-5 sm:px-8">
         {/* Top search & quick filter bar (Swiggy/Zomato style) */}
         <div className="pb-6 mb-8 border-b border-[#E5D5C0] flex flex-col gap-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -201,7 +201,7 @@ export function MenuSection({
         {/* Classic Zomato/Swiggy 2-column menu layout: Sticky Category Rail + Dish Photo Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Desktop sticky category rail */}
-          <aside className="hidden lg:block lg:col-span-3 sticky top-20 pr-4 border-r border-[#E5D5C0]">
+          <aside className="hidden lg:block lg:col-span-3 sticky top-28 pr-4 border-r border-[#E5D5C0]">
             <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#704B35] px-3 mb-3">
               Categories
             </p>

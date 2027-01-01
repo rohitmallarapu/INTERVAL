@@ -83,6 +83,7 @@ export function toThumbPath(src: string): string {
 
 export const RESTAURANT_INFO = {
   name: 'INTERVAL',
+  logo: '/assets/aistudio/interval_logo_compressed_c9053b35.png',
   tagline: 'Good Food. Beautiful Moments.',
   addressLine1: 'Plot 742, Road No. 36, Jubilee Hills',
   addressLine2: 'Hyderabad, Telangana 500033, India',

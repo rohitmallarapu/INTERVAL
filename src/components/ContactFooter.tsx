@@ -582,11 +582,15 @@ export function ContactFooter() {
       <footer className="bg-[#30251F] text-[#F5EFE5]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 pb-10 border-b border-[#F5EFE5]/15">
-            <div>
-              <p className="font-serif text-2xl tracking-[0.2em] font-semibold text-[#F5EFE5]">
-                {RESTAURANT_INFO.name}
-              </p>
-              <p className="font-serif italic text-[14px] text-[#E5D5C0]/85 mt-1">
+            <div className="flex flex-col items-start">
+              <div className="bg-[#FCF8F1] rounded-2xl px-5 py-3 border border-[#C69C6D]/65 shadow-md">
+                <img
+                  src={RESTAURANT_INFO.logo}
+                  alt="INTERVAL Restaurant — Dine, Relish, Repeat"
+                  className="h-28 sm:h-32 w-auto max-w-full object-contain"
+                />
+              </div>
+              <p className="font-serif italic text-[14px] text-[#E5D5C0]/85 mt-3">
                 {RESTAURANT_INFO.tagline}
               </p>
             </div>
