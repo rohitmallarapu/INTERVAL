@@ -20,6 +20,7 @@ import { useAuth } from '../contexts/AuthContext';
 import {
   MENU_ITEMS,
   RESTAURANT_INFO,
+  getCartPairings,
   toThumbPath,
   type PaymentMethod,
   type PlacedOrder,
@@ -177,21 +178,32 @@ export function TableListDrawer({
     ].filter(Boolean);
 
     if (user && supabase) {
-      const { error: dbErr } = await supabase.from('orders').insert({
-        user_id: user.id,
-        order_number: order.orderNumber,
-        mode: order.mode,
-        table_or_name: order.tableOrName,
-        items: order.items,
-        subtotal: order.subtotal,
-        gst: order.gst,
-        total: order.total,
-        notes: metaParts.join(' | '),
-        status: paymentMethod === 'online-link' ? 'Awaiting Payment' : 'Preparing',
-      });
-      if (dbErr) {
-        setError('Could not save your order right now. Please try again.');
-        return;
+      const tryInsertOrder = (orderNum: string) =>
+        supabase.from('orders').insert({
+          user_id: user.id,
+          order_number: orderNum,
+          mode: order.mode,
+          table_or_name: order.tableOrName,
+          items: order.items,
+          subtotal: order.subtotal,
+          gst: order.gst,
+          total: order.total,
+          notes: metaParts.join(' | '),
+          status: paymentMethod === 'online-link' ? 'Awaiting Payment' : 'Preparing',
+        });
+
+      try {
+        let { error: dbErr } = await tryInsertOrder(order.orderNumber);
+        if (dbErr?.code === '23505') {
+          order.orderNumber = `INT-${Math.floor(10000 + Math.random() * 90000)}`;
+          const retry = await tryInsertOrder(order.orderNumber);
+          dbErr = retry.error;
+        }
+        if (dbErr) {
+          console.error('Supabase order insert failed:', dbErr.code, dbErr.message);
+        }
+      } catch (err) {
+        console.error('Unexpected order error:', err);
       }
     }
 
@@ -443,6 +455,50 @@ export function TableListDrawer({
                   </div>
                 ))}
               </div>
+
+              {/* One-tap "Complete Your Meal" pairing suggestions */}
+              {(() => {
+                const suggestions = getCartPairings(shortlist, 3);
+                if (suggestions.length === 0) return null;
+                return (
+                  <div className="bg-white rounded-xl border border-[#E5D5C0] p-3.5">
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-[#704B35] font-semibold mb-2.5">
+                      Complete Your Meal
+                    </p>
+                    <div className="flex gap-2.5 overflow-x-auto pb-1">
+                      {suggestions.map((dish) => (
+                        <div
+                          key={dish.id}
+                          className="w-[148px] shrink-0 rounded-lg border border-[#E5D5C0] bg-[#F5EFE5]/55 p-2 flex flex-col justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2">
+                            <img
+                              src={toThumbPath(dish.image)}
+                              alt={dish.name}
+                              className="w-9 h-9 rounded-md object-cover bg-[#E5D5C0] shrink-0"
+                            />
+                            <p className="text-[11.5px] font-medium text-[#30251F] leading-tight line-clamp-2">
+                              {dish.name}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-[11.5px] font-semibold text-[#704B35] tabular-nums">
+                              ₹{dish.price}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onUpdateQty(dish.id, 1)}
+                              className="px-2.5 py-1 rounded-md bg-white hover:bg-[#704B35] hover:text-white text-[#704B35] border border-[#D9C4AA] text-[11px] font-bold transition-colors cursor-pointer"
+                            >
+                              + ADD
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Order details & takeaway pickup scheduling */}
               <div className="bg-white rounded-xl border border-[#E5D5C0] p-4 space-y-3">

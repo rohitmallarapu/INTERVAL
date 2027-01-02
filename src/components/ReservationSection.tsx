@@ -1,7 +1,12 @@
-import { useState, useEffect, type FormEvent } from 'react';
-import { Calendar, CheckCircle2, Clock, Trash2, Users } from 'lucide-react';
+import { useState, useEffect, useMemo, type FormEvent } from 'react';
+import { Calendar, CheckCircle2, Clock, MessageCircle, Minus, Plus, Trash2, Users, UtensilsCrossed } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { RESTAURANT_INFO, type Reservation } from '../data/restaurantData';
+import {
+  MENU_ITEMS,
+  RESTAURANT_INFO,
+  toThumbPath,
+  type Reservation,
+} from '../data/restaurantData';
 import { supabase } from '../lib/supabase';
 
 const STORAGE_KEY = 'interval_reservations_v1';
@@ -58,7 +63,19 @@ function getNextAvailableSlot(selectedDate: string, now: Date): string {
   return TIME_SLOTS.find((slot) => !isSlotExpired(slot, selectedDate, now)) ?? '';
 }
 
-export function ReservationSection() {
+const QUICK_PREORDER_IDS = ['md-1', 'md-2', 'hy-1', 'hy-3'];
+
+interface ReservationSectionProps {
+  shortlist: Record<string, number>;
+  onUpdateQty: (id: string, delta: number) => void;
+  preOrderSignal?: number;
+}
+
+export function ReservationSection({
+  shortlist,
+  onUpdateQty,
+  preOrderSignal = 0,
+}: ReservationSectionProps) {
   const { user } = useAuth();
   const [now, setNow] = useState(() => new Date());
   const todayIso = getTodayIso(now);
@@ -76,7 +93,40 @@ export function ReservationSection() {
   const [occasion, setOccasion] = useState('Casual Dining');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [latestConfirmed, setLatestConfirmed] = useState<Reservation | null>(null);
+  const [latestPreOrder, setLatestPreOrder] = useState<
+    { id: string; name: string; qty: number; price: number }[]
+  >([]);
+  const [savedLocallyOnly, setSavedLocallyOnly] = useState(false);
+  const [includePreOrder, setIncludePreOrder] = useState(false);
+
+  const preOrderEntries = useMemo(
+    () =>
+      Object.entries(shortlist)
+        .filter(([, qty]) => qty > 0)
+        .map(([id, qty]) => {
+          const item = MENU_ITEMS.find((m) => m.id === id);
+          return item ? { item, qty } : null;
+        })
+        .filter((x): x is { item: (typeof MENU_ITEMS)[number]; qty: number } => x !== null),
+    [shortlist]
+  );
+
+  const preOrderSubtotal = preOrderEntries.reduce(
+    (sum, { item, qty }) => sum + item.price * qty,
+    0
+  );
+  const preOrderGst = Math.round(preOrderSubtotal * 0.05);
+  const preOrderTotal = preOrderSubtotal + preOrderGst;
+
+  // Automatically enable Pre-Order when user jumps from the Feast Builder
+  useEffect(() => {
+    if (preOrderSignal > 0) {
+      setIncludePreOrder(true);
+      setLatestConfirmed(null);
+    }
+  }, [preOrderSignal]);
   const [reservations, setReservations] = useState<Reservation[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -195,10 +245,29 @@ export function ReservationSection() {
       return;
     }
 
-    const referenceCode = `INT-${Math.floor(1000 + Math.random() * 9000)}`;
+    const attachedPreOrder =
+      includePreOrder && preOrderEntries.length > 0
+        ? preOrderEntries.map(({ item, qty }) => ({
+            id: item.id,
+            name: item.name,
+            qty,
+            price: item.price,
+          }))
+        : [];
+
+    const preOrderNoteLine =
+      attachedPreOrder.length > 0
+        ? `PRE-ORDER: ${attachedPreOrder
+            .map((p) => `${p.qty}x ${p.name}`)
+            .join(', ')} (Est. ₹${preOrderTotal} incl. GST)`
+        : '';
+
+    const combinedNotes = [notes.trim(), preOrderNoteLine].filter(Boolean).join(' | ');
+
+    const makeReference = () => `INT-${Math.floor(10000 + Math.random() * 90000)}`;
     const booking: Reservation = {
       id: `${Date.now()}`,
-      reference: referenceCode,
+      reference: makeReference(),
       guestName: trimmedName,
       phone: phone.trim(),
       email: trimmedEmail,
@@ -207,37 +276,63 @@ export function ReservationSection() {
       guests,
       seating,
       occasion,
-      notes: notes.trim(),
+      notes: combinedNotes,
       createdAt: new Date().toISOString(),
     };
 
-    if (user && supabase) {
-      const { data, error: dbErr } = await supabase
-        .from('reservations')
-        .insert({
-          user_id: user.id,
-          reference: booking.reference,
-          guest_name: booking.guestName,
-          phone: booking.phone,
-          email: booking.email,
-          reservation_date: booking.date,
-          time_slot: booking.timeSlot,
-          guests: booking.guests,
-          seating: booking.seating,
-          occasion: booking.occasion,
-          notes: booking.notes,
-        })
-        .select('id')
-        .single();
-      if (dbErr) {
-        setError('Could not save your reservation to your account. Please try again.');
-        return;
+    setSubmitting(true);
+    let localOnly = false;
+
+    try {
+      if (user && supabase) {
+        const tryInsert = (ref: string) =>
+          supabase
+            .from('reservations')
+            .insert({
+              user_id: user.id,
+              reference: ref,
+              guest_name: booking.guestName,
+              phone: booking.phone,
+              email: booking.email,
+              reservation_date: booking.date,
+              time_slot: booking.timeSlot,
+              guests: booking.guests,
+              seating: booking.seating,
+              occasion: booking.occasion,
+              notes: booking.notes,
+            })
+            .select('id')
+            .single();
+
+        let { data, error: dbErr } = await tryInsert(booking.reference);
+
+        // Retry once if the random reference code collided
+        if (dbErr?.code === '23505') {
+          booking.reference = makeReference();
+          const retry = await tryInsert(booking.reference);
+          data = retry.data;
+          dbErr = retry.error;
+        }
+
+        if (dbErr) {
+          console.error('Supabase reservation insert failed:', dbErr.code, dbErr.message);
+          // Do not block the guest if cloud sync permissions/connection fail; keep confirmed locally
+          localOnly = true;
+        } else if (data?.id) {
+          booking.id = data.id as string;
+        }
       }
-      if (data?.id) {
-        booking.id = data.id as string;
+    } catch (err) {
+      console.error('Unexpected reservation error:', err);
+      if (user && supabase) {
+        localOnly = true;
       }
+    } finally {
+      setSubmitting(false);
     }
 
+    setSavedLocallyOnly(localOnly);
+    setLatestPreOrder(attachedPreOrder);
     setReservations((prev) => [booking, ...prev].slice(0, 6));
     setLatestConfirmed(booking);
     setGuestName('');
@@ -247,11 +342,16 @@ export function ReservationSection() {
 
   const handleCancel = async (id: string) => {
     if (user && supabase) {
-      await supabase.from('reservations').delete().eq('id', id).eq('user_id', user.id);
+      try {
+        await supabase.from('reservations').delete().eq('id', id).eq('user_id', user.id);
+      } catch {
+        // ignore cloud delete errors and still remove locally
+      }
     }
     setReservations((prev) => prev.filter((item) => item.id !== id));
     if (latestConfirmed?.id === id) {
       setLatestConfirmed(null);
+      setSavedLocallyOnly(false);
     }
   };
 
@@ -379,6 +479,11 @@ export function ReservationSection() {
                     </span>
                     .
                   </p>
+                  {savedLocallyOnly && (
+                    <p className="max-w-md mx-auto mb-5 text-[12px] text-[#704B35] bg-[#F5EFE5] border border-[#E5D5C0] rounded-lg px-3.5 py-2">
+                      Saved on this device. Please also confirm via WhatsApp or phone if needed.
+                    </p>
+                  )}
 
                   <div className="max-w-md mx-auto bg-[#F5EFE5] rounded-xl p-5 border border-[#E5D5C0] text-left space-y-2.5 text-sm mb-8">
                     <div className="flex justify-between gap-4">
@@ -404,22 +509,76 @@ export function ReservationSection() {
                         {latestConfirmed.phone}
                       </span>
                     </div>
+                    {latestPreOrder.length > 0 && (
+                      <div className="pt-2.5 border-t border-[#E5D5C0]">
+                        <p className="text-[11px] uppercase tracking-[0.12em] text-[#704B35] font-semibold mb-1.5">
+                          Pre-Ordered for Arrival
+                        </p>
+                        <div className="space-y-1 text-[13px]">
+                          {latestPreOrder.map((p) => (
+                            <div key={p.id} className="flex justify-between gap-3">
+                              <span className="text-[#30251F] truncate">
+                                {p.qty} × {p.name}
+                              </span>
+                              <span className="text-[#704B35] tabular-nums shrink-0">
+                                ₹{p.price * p.qty}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const freshNow = new Date();
-                      setNow(freshNow);
-                      if (!timeSlot || isSlotExpired(timeSlot, date, freshNow)) {
-                        setTimeSlot(getNextAvailableSlot(date, freshNow));
-                      }
-                      setLatestConfirmed(null);
-                    }}
-                    className="px-6 py-3 text-sm font-medium text-white bg-[#704B35] hover:bg-[#5B3C29] transition-colors rounded-md cursor-pointer"
-                  >
-                    Make Another Reservation
-                  </button>
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <a
+                      href={`https://wa.me/${RESTAURANT_INFO.whatsappNumber}?text=${encodeURIComponent(
+                        [
+                          `TABLE BOOKING — ${RESTAURANT_INFO.name}`,
+                          `Ref: ${latestConfirmed.reference}`,
+                          `Name: ${latestConfirmed.guestName}`,
+                          `Phone: ${latestConfirmed.phone}`,
+                          `Date: ${formatDate(latestConfirmed.date)} at ${latestConfirmed.timeSlot}`,
+                          `Guests: ${latestConfirmed.guests} · Seating: ${latestConfirmed.seating}`,
+                          latestPreOrder.length > 0
+                            ? `\nPre-Order for Arrival:\n${latestPreOrder
+                                .map((p) => `• ${p.qty} x ${p.name} — ₹${p.price * p.qty}`)
+                                .join('\n')}`
+                            : '',
+                          latestConfirmed.notes && latestPreOrder.length === 0
+                            ? `\nNote: ${latestConfirmed.notes}`
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join('\n')
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#25D366] hover:bg-[#1FB858] transition-colors rounded-md"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>
+                        {latestPreOrder.length > 0
+                          ? 'Send Table & Pre-Order'
+                          : 'Share on WhatsApp'}
+                      </span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const freshNow = new Date();
+                        setNow(freshNow);
+                        if (!timeSlot || isSlotExpired(timeSlot, date, freshNow)) {
+                          setTimeSlot(getNextAvailableSlot(date, freshNow));
+                        }
+                        setLatestConfirmed(null);
+                        setLatestPreOrder([]);
+                      }}
+                      className="w-full sm:w-auto px-6 py-3 text-sm font-medium text-white bg-[#704B35] hover:bg-[#5B3C29] transition-colors rounded-md cursor-pointer"
+                    >
+                      Make Another Reservation
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-6" noValidate>
@@ -634,6 +793,135 @@ export function ReservationSection() {
                     </div>
                   </div>
 
+                  {/* Pre-Order With Table Booking */}
+                  <div className="rounded-xl border border-[#D9C4AA] bg-[#F5EFE5]/65 p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <UtensilsCrossed className="w-4 h-4 text-[#704B35] mt-0.5 shrink-0" />
+                        <div>
+                          <p className="text-[13px] font-semibold text-[#30251F]">
+                            Pre-Order Food for Arrival (Optional)
+                          </p>
+                          <p className="text-[12px] text-[#30251F]/70">
+                            Have your Biryani handi or Mandi freshly plated when you sit down.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={includePreOrder}
+                        onClick={() => setIncludePreOrder((v) => !v)}
+                        className={`px-3 py-1.5 rounded-lg text-[12px] font-semibold transition-colors cursor-pointer shrink-0 ${
+                          includePreOrder
+                            ? 'bg-[#2E6F40] text-white'
+                            : 'bg-white text-[#704B35] border border-[#D9C4AA] hover:border-[#704B35]'
+                        }`}
+                      >
+                        {includePreOrder ? 'Included ✓' : 'Add Food'}
+                      </button>
+                    </div>
+
+                    {includePreOrder && (
+                      <div className="pt-3 border-t border-[#D9C4AA]/70 space-y-3">
+                        {preOrderEntries.length > 0 ? (
+                          <>
+                            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                              {preOrderEntries.map(({ item, qty }) => (
+                                <div
+                                  key={item.id}
+                                  className="flex items-center justify-between gap-3 bg-white rounded-lg p-2 border border-[#E5D5C0]"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <img
+                                      src={toThumbPath(item.image)}
+                                      alt={item.name}
+                                      className="w-9 h-9 rounded-md object-cover bg-[#E5D5C0] shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="text-[12.5px] font-medium text-[#30251F] truncate">
+                                        {item.name}
+                                      </p>
+                                      <p className="text-[11px] text-[#704B35] tabular-nums">
+                                        ₹{item.price * qty}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1 bg-[#F5EFE5] rounded-md px-1 py-0.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateQty(item.id, -1)}
+                                      aria-label={`Remove one ${item.name}`}
+                                      className="w-6 h-5 flex items-center justify-center text-[#704B35] hover:bg-white rounded cursor-pointer"
+                                    >
+                                      <Minus className="w-3 h-3" />
+                                    </button>
+                                    <span className="w-4 text-center text-[12px] font-bold tabular-nums text-[#30251F]">
+                                      {qty}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => onUpdateQty(item.id, 1)}
+                                      aria-label={`Add one more ${item.name}`}
+                                      className="w-6 h-5 flex items-center justify-center text-[#704B35] hover:bg-white rounded cursor-pointer"
+                                    >
+                                      <Plus className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="flex items-center justify-between text-[12.5px] pt-1">
+                              <a
+                                href="#menu-browser"
+                                className="text-[#704B35] font-medium hover:underline"
+                              >
+                                + Add more from menu
+                              </a>
+                              <span className="font-semibold text-[#30251F] tabular-nums">
+                                Est. ₹{preOrderTotal} (incl. 5% GST)
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <div>
+                            <p className="text-[12px] text-[#704B35] font-medium mb-2">
+                              Quick-add a signature centerpiece:
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {QUICK_PREORDER_IDS.map((id) => {
+                                const dish = MENU_ITEMS.find((m) => m.id === id);
+                                if (!dish) return null;
+                                return (
+                                  <button
+                                    key={dish.id}
+                                    type="button"
+                                    onClick={() => onUpdateQty(dish.id, 1)}
+                                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#E5D5C0] hover:border-[#704B35] text-left transition-colors cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <img
+                                        src={toThumbPath(dish.image)}
+                                        alt={dish.name}
+                                        className="w-8 h-8 rounded object-cover shrink-0"
+                                      />
+                                      <span className="text-[12px] font-medium text-[#30251F] truncate">
+                                        {dish.name}
+                                      </span>
+                                    </div>
+                                    <span className="text-[11.5px] font-semibold text-[#704B35] tabular-nums shrink-0">
+                                      + ₹{dish.price}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   {error && (
                     <p
                       role="alert"
@@ -650,15 +938,19 @@ export function ReservationSection() {
                     </span>
                     <button
                       type="submit"
-                      disabled={allSlotsExpired}
-                      aria-disabled={allSlotsExpired}
+                      disabled={allSlotsExpired || submitting}
+                      aria-disabled={allSlotsExpired || submitting}
                       className={`px-8 py-3.5 text-sm font-medium text-white rounded-md whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55] focus-visible:ring-offset-2 ${
-                        allSlotsExpired
+                        allSlotsExpired || submitting
                           ? 'bg-[#704B35]/40 cursor-not-allowed'
                           : 'bg-[#704B35] hover:bg-[#5B3C29] cursor-pointer'
                       }`}
                     >
-                      {allSlotsExpired ? 'Choose Another Date' : 'Confirm Reservation'}
+                      {allSlotsExpired
+                        ? 'Choose Another Date'
+                        : submitting
+                          ? 'Confirming...'
+                          : 'Confirm Reservation'}
                     </button>
                   </div>
                 </form>

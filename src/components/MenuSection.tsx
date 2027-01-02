@@ -3,6 +3,7 @@ import { Flame, Minus, Plus, Search, Star, UtensilsCrossed, X } from 'lucide-rea
 import {
   MENU_CATEGORIES,
   MENU_ITEMS,
+  getPairingsForDish,
   toThumbPath,
   type DietaryFilter,
   type MenuCategory,
@@ -332,6 +333,34 @@ export function MenuSection({
                               <p className="text-[13.5px] leading-[1.6] text-[#30251F]/72 mt-2.5 max-w-[54ch]">
                                 {item.description}
                               </p>
+
+                              {/* One-tap pairing suggestions revealed once dish is added */}
+                              {qty > 0 && (() => {
+                                const pairings = getPairingsForDish(item, 3).filter(
+                                  (p) => (shortlist[p.id] ?? 0) === 0
+                                );
+                                if (pairings.length === 0) return null;
+                                return (
+                                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                                    <span className="text-[11px] uppercase tracking-[0.1em] text-[#704B35] font-semibold mr-1">
+                                      Pairs with:
+                                    </span>
+                                    {pairings.map((p) => (
+                                      <button
+                                        key={p.id}
+                                        type="button"
+                                        onClick={() => onUpdateQty(p.id, 1)}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium bg-[#F5EFE5] hover:bg-[#E5D5C0] text-[#30251F] border border-[#D9C4AA] transition-colors cursor-pointer"
+                                      >
+                                        <span className="truncate max-w-[140px]">{p.name}</span>
+                                        <span className="text-[#704B35] font-semibold tabular-nums">
+                                          + ₹{p.price}
+                                        </span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                );
+                              })()}
                             </div>
 
                             {/* Dish Photo + Overlapping ADD / Stepper button (Right) */}
@@ -452,9 +481,60 @@ export function MenuSection({
                   ({previewDish.ratingCount} ratings)
                 </span>
               </div>
-              <p className="text-[14px] leading-[1.65] text-[#30251F]/78 mb-6">
+              <p className="text-[14px] leading-[1.65] text-[#30251F]/78 mb-5">
                 {previewDish.description}
               </p>
+
+              {/* One-tap pairings inside Dish Quick-View */}
+              {(() => {
+                const modalPairings = getPairingsForDish(previewDish, 3);
+                if (modalPairings.length === 0) return null;
+                return (
+                  <div className="mb-5 pt-4 border-t border-[#E5D5C0]/80">
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-[#704B35] font-semibold mb-2.5">
+                      Pairs Best With
+                    </p>
+                    <div className="space-y-2">
+                      {modalPairings.map((pair) => {
+                        const pairQty = shortlist[pair.id] ?? 0;
+                        return (
+                          <div
+                            key={pair.id}
+                            className="flex items-center justify-between gap-3 p-2 rounded-xl bg-[#F5EFE5]/65 border border-[#E5D5C0]"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={toThumbPath(pair.image)}
+                                alt={pair.name}
+                                className="w-10 h-10 rounded-lg object-cover bg-[#E5D5C0] shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[12.5px] font-semibold text-[#30251F] truncate">
+                                  {pair.name}
+                                </p>
+                                <p className="text-[11.5px] text-[#704B35] tabular-nums">
+                                  ₹{pair.price}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onUpdateQty(pair.id, pairQty > 0 ? -1 : 1)}
+                              className={`px-3 py-1.5 rounded-lg text-[11.5px] font-semibold shrink-0 transition-colors cursor-pointer ${
+                                pairQty > 0
+                                  ? 'bg-[#2E6F40] text-white'
+                                  : 'bg-white text-[#704B35] border border-[#D9C4AA] hover:bg-[#704B35] hover:text-white'
+                              }`}
+                            >
+                              {pairQty > 0 ? `Added (${pairQty})` : '+ Add'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="flex items-center justify-between gap-4 pt-4 border-t border-[#E5D5C0]">
                 <span className="font-serif text-2xl font-semibold text-[#30251F] tabular-nums">

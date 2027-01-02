@@ -10,8 +10,8 @@ interface NavbarProps {
 }
 
 const NAV_LINKS = [
-  { label: 'Home', href: '#home' },
   { label: 'Menu', href: '#menu' },
+  { label: 'Feast Builder', href: '#feast-builder' },
   { label: 'About', href: '#about' },
   { label: 'QR Menu', href: '#qr-menu' },
   { label: 'Gallery', href: '#gallery' },

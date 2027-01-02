@@ -813,3 +813,91 @@ export const TESTIMONIALS = [
     occasion: 'Weekend Dining',
   },
 ];
+
+const PAIRING_MAP: Record<string, string[]> = {
+  // Biryanis
+  'hy-1': ['kb-4', 'bv-3', 'bv-2', 'ds-1'],
+  'hy-2': ['kb-1', 'bv-4', 'bv-2', 'ds-3'],
+  'hy-3': ['kb-2', 'bv-3', 'bv-2', 'ds-1'],
+  'hy-4': ['kb-5', 'bv-4', 'bv-3', 'ds-2'],
+  // Mandi
+  'md-1': ['bv-4', 'kb-4', 'bv-3', 'ds-2'],
+  'md-2': ['bv-4', 'kb-1', 'bv-2', 'ds-1'],
+  'md-3': ['bv-4', 'kb-4', 'bv-3', 'ds-3'],
+  'md-4': ['bv-4', 'kb-5', 'bv-3', 'ds-2'],
+  // Kebabs & Starters
+  'kb-1': ['rt-5', 'bv-4', 'md-1', 'hy-1'],
+  'kb-2': ['rt-4', 'bv-4', 'hy-3', 'cr-2'],
+  'kb-3': ['bv-4', 'hy-1', 'md-1', 'rt-5'],
+  'kb-4': ['hy-1', 'bv-4', 'bv-3', 'md-1'],
+  'kb-5': ['bv-4', 'bv-3', 'hy-4', 'gl-2'],
+  // Curries
+  'cr-1': ['rt-4', 'rt-3', 'rt-6', 'bv-3'],
+  'cr-2': ['rt-4', 'rt-2', 'rt-6', 'bv-4'],
+  'cr-3': ['rt-4', 'rt-3', 'rt-2', 'bv-3'],
+  'cr-4': ['rt-4', 'rt-2', 'rt-5', 'bv-4'],
+  'cr-5': ['rt-3', 'rt-5', 'rt-6', 'hy-2'],
+  'cr-6': ['rt-5', 'rt-2', 'rt-6', 'bv-4'],
+  // Rotis & Breads
+  'rt-1': ['cr-2', 'cr-3', 'cr-1', 'cr-6'],
+  'rt-2': ['cr-2', 'cr-3', 'cr-4', 'cr-1'],
+  'rt-3': ['cr-1', 'cr-3', 'cr-5', 'cr-2'],
+  'rt-4': ['cr-1', 'cr-3', 'cr-2', 'cr-4'],
+  'rt-5': ['kb-1', 'cr-5', 'cr-6', 'kb-2'],
+  'rt-6': ['cr-1', 'cr-2', 'cr-5', 'cr-3'],
+  // Global Plates
+  'gl-1': ['bv-1', 'bv-4', 'gl-2', 'ds-3'],
+  'gl-2': ['bv-4', 'bv-1', 'kb-5', 'ds-3'],
+  'gl-3': ['bv-4', 'gl-1', 'bv-1', 'ds-1'],
+  // Beverages
+  'bv-1': ['ds-1', 'gl-2', 'kb-2'],
+  'bv-2': ['ds-1', 'ds-2', 'hy-1'],
+  'bv-3': ['hy-1', 'md-1', 'cr-3'],
+  'bv-4': ['md-1', 'kb-1', 'hy-3'],
+  // Desserts
+  'ds-1': ['bv-2', 'bv-1', 'hy-1'],
+  'ds-2': ['bv-2', 'bv-1', 'md-1'],
+  'ds-3': ['bv-2', 'bv-1', 'hy-2'],
+};
+
+export function getPairingsForDish(item: MenuItem, max = 3): MenuItem[] {
+  const ids = PAIRING_MAP[item.id] ?? [];
+  const results: MenuItem[] = [];
+  for (const id of ids) {
+    const found = MENU_ITEMS.find((m) => m.id === id);
+    if (!found) continue;
+    // Keep vegetarian dish pairings vegetarian
+    if (item.dietary === 'Veg' && found.dietary === 'Non-Veg') continue;
+    results.push(found);
+    if (results.length >= max) break;
+  }
+  return results;
+}
+
+export function getCartPairings(shortlist: Record<string, number>, max = 3): MenuItem[] {
+  const inCartIds = new Set(
+    Object.entries(shortlist)
+      .filter(([, qty]) => qty > 0)
+      .map(([id]) => id)
+  );
+  if (inCartIds.size === 0) return [];
+
+  const cartItems = MENU_ITEMS.filter((m) => inCartIds.has(m.id));
+  const allVegCart = cartItems.every((m) => m.dietary === 'Veg');
+  const seen = new Set<string>();
+  const results: MenuItem[] = [];
+
+  for (const cartItem of cartItems) {
+    const ids = PAIRING_MAP[cartItem.id] ?? [];
+    for (const id of ids) {
+      if (inCartIds.has(id) || seen.has(id)) continue;
+      const candidate = MENU_ITEMS.find((m) => m.id === id);
+      if (!candidate) continue;
+      if (allVegCart && candidate.dietary === 'Non-Veg') continue;
+      seen.add(id);
+      results.push(candidate);
+      if (results.length >= max) return results;
+    }
+  }
+  return results;
+}

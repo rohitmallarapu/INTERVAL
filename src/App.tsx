@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { MenuSection } from './components/MenuSection';
+import { FeastBuilderSection } from './components/FeastBuilderSection';
 import { QrMenuSection } from './components/QrMenuSection';
 import { QrMenuCardView } from './components/QrMenuCardView';
 import { GallerySection } from './components/GallerySection';
@@ -74,6 +75,7 @@ function RestaurantShell() {
     }
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [preOrderSignal, setPreOrderSignal] = useState(0);
 
   useEffect(() => {
     try {
@@ -98,6 +100,24 @@ function RestaurantShell() {
 
   const handleClear = () => {
     setShortlist({});
+  };
+
+  const handleAddBundle = (bundle: Record<string, number>, scrollToReservations = false) => {
+    setShortlist((prev) => {
+      const next = { ...prev };
+      for (const [id, qty] of Object.entries(bundle)) {
+        if (qty > 0) {
+          next[id] = (next[id] ?? 0) + qty;
+        }
+      }
+      return next;
+    });
+    if (scrollToReservations) {
+      setPreOrderSignal((n) => n + 1);
+      window.setTimeout(() => {
+        document.getElementById('reservations')?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    }
   };
 
   const { shortlistCount, shortlistSubtotal, cartThumbs } = useMemo(() => {
@@ -193,10 +213,15 @@ function RestaurantShell() {
               shortlist={shortlist}
               onUpdateQty={handleUpdateQty}
             />
+            <FeastBuilderSection onAddBundle={handleAddBundle} />
             <AboutSection />
             <QrMenuSection onPreviewMenuCard={openQrMenuCard} />
             <GallerySection />
-            <ReservationSection />
+            <ReservationSection
+              shortlist={shortlist}
+              onUpdateQty={handleUpdateQty}
+              preOrderSignal={preOrderSignal}
+            />
             <ContactFooter />
           </main>
 

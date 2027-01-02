@@ -96,3 +96,9 @@ create index if not exists reservations_user_created_idx
 
 create index if not exists orders_user_created_idx
   on public.orders (user_id, created_at desc);
+
+-- Required table privileges for signed-in users (row access remains restricted by RLS policies above)
+grant usage on schema public to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, delete on public.reservations to authenticated;
+grant select, insert on public.orders to authenticated;
