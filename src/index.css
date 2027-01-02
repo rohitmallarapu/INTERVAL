@@ -54,8 +54,96 @@
   animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes introLogoIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes introSheen {
+  0% {
+    transform: translateX(0) skewX(-12deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(420%) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes introLine {
+  0% {
+    width: 0;
+    opacity: 0;
+  }
+  100% {
+    width: 3rem;
+    opacity: 1;
+  }
+}
+
+@keyframes introTagline {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes introRingExpand {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4.2);
+  }
+}
+
+.animate-intro-logo-in {
+  animation: introLogoIn 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-intro-sheen {
+  animation: introSheen 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.22s both;
+}
+
+.animate-intro-line {
+  animation: introLine 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
+}
+
+.animate-intro-tagline {
+  animation: introTagline 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+
+.animate-intro-ring-expand {
+  animation: introRingExpand 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-intro-ring-expand-delayed {
+  animation: introRingExpand 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-up {
+  .animate-fade-up,
+  .animate-intro-logo-in,
+  .animate-intro-sheen,
+  .animate-intro-line,
+  .animate-intro-tagline,
+  .animate-intro-ring-expand,
+  .animate-intro-ring-expand-delayed {
     animation: none;
   }
   html {

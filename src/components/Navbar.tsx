@@ -7,6 +7,7 @@ interface NavbarProps {
   shortlistCount: number;
   onOpenShortlist: () => void;
   onOpenAuth: () => void;
+  hideLogo?: boolean;
 }
 
 const NAV_LINKS = [
@@ -19,7 +20,7 @@ const NAV_LINKS = [
   { label: 'Contact', href: '#contact' },
 ];
 
-export function Navbar({ shortlistCount, onOpenShortlist, onOpenAuth }: NavbarProps) {
+export function Navbar({ shortlistCount, onOpenShortlist, onOpenAuth, hideLogo = false }: NavbarProps) {
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -49,9 +50,12 @@ export function Navbar({ shortlistCount, onOpenShortlist, onOpenAuth }: NavbarPr
           className="flex items-center shrink-0 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A77B55] rounded-sm"
         >
           <img
+            data-brand-logo="navbar"
             src={RESTAURANT_INFO.logo}
             alt="INTERVAL Restaurant — Dine, Relish, Repeat"
-            className="h-[68px] sm:h-[82px] w-auto object-contain drop-shadow-[0_1px_2px_rgba(48,37,31,0.12)]"
+            className={`h-[68px] sm:h-[82px] w-auto object-contain drop-shadow-[0_1px_2px_rgba(48,37,31,0.12)] transition-opacity duration-300 ${
+              hideLogo ? 'opacity-0' : 'opacity-100'
+            }`}
           />
         </a>
 

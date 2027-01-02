@@ -13,6 +13,7 @@ import { ReservationSection } from './components/ReservationSection';
 import { ContactFooter } from './components/ContactFooter';
 import { TableListDrawer } from './components/TableListDrawer';
 import { AuthPage } from './components/AuthPage';
+import { LogoIntroLoader, type IntroPhase } from './components/LogoIntroLoader';
 import {
   MENU_ITEMS,
   RESTAURANT_INFO,
@@ -76,6 +77,14 @@ function RestaurantShell() {
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [preOrderSignal, setPreOrderSignal] = useState(0);
+  const [showIntro, setShowIntro] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('view') !== 'menu';
+  });
+  const [introPhase, setIntroPhase] = useState<IntroPhase>(() => {
+    if (typeof window === 'undefined') return 'done';
+    return new URLSearchParams(window.location.search).get('view') !== 'menu' ? 'enter' : 'done';
+  });
 
   useEffect(() => {
     try {
@@ -186,6 +195,16 @@ function RestaurantShell() {
         <QrMenuCardView tableLabel={qrTable} onExitQrView={exitQrMenuCard} />
       ) : (
         <>
+          {showIntro && (
+            <LogoIntroLoader
+              onPhaseChange={setIntroPhase}
+              onComplete={() => {
+                setIntroPhase('done');
+                setShowIntro(false);
+              }}
+            />
+          )}
+
           <a
             href="#menu"
             className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#30251F] focus:text-[#F5EFE5] focus:rounded-md"
@@ -193,37 +212,46 @@ function RestaurantShell() {
             Skip to menu
           </a>
 
-          <Navbar
-            shortlistCount={shortlistCount}
-            onOpenShortlist={() => setDrawerOpen(true)}
-            onOpenAuth={() => {
-              setShowAuth(true);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
+          <div
+            className={`flex flex-col flex-1 transition-[transform,opacity] duration-[820ms] ease-[cubic-bezier(0.22,1,0.36,1)] origin-top ${
+              showIntro && introPhase === 'enter'
+                ? 'scale-[1.03] opacity-90'
+                : 'scale-100 opacity-100'
+            }`}
+          >
+            <Navbar
+              shortlistCount={shortlistCount}
+              onOpenShortlist={() => setDrawerOpen(true)}
+              hideLogo={showIntro && introPhase !== 'done'}
+              onOpenAuth={() => {
+                setShowAuth(true);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
 
-          <main className={`flex-1 ${hasCartItems ? 'pb-24 sm:pb-24' : ''}`}>
-            <HeroSection
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-            />
-            <MenuSection
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-              shortlist={shortlist}
-              onUpdateQty={handleUpdateQty}
-            />
-            <FeastBuilderSection onAddBundle={handleAddBundle} />
-            <AboutSection />
-            <QrMenuSection onPreviewMenuCard={openQrMenuCard} />
-            <GallerySection />
-            <ReservationSection
-              shortlist={shortlist}
-              onUpdateQty={handleUpdateQty}
-              preOrderSignal={preOrderSignal}
-            />
-            <ContactFooter />
-          </main>
+            <main className={`flex-1 ${hasCartItems ? 'pb-24 sm:pb-24' : ''}`}>
+              <HeroSection
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+              />
+              <MenuSection
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                shortlist={shortlist}
+                onUpdateQty={handleUpdateQty}
+              />
+              <FeastBuilderSection onAddBundle={handleAddBundle} />
+              <AboutSection />
+              <QrMenuSection onPreviewMenuCard={openQrMenuCard} />
+              <GallerySection />
+              <ReservationSection
+                shortlist={shortlist}
+                onUpdateQty={handleUpdateQty}
+                preOrderSignal={preOrderSignal}
+              />
+              <ContactFooter />
+            </main>
+          </div>
 
           {/* Swiggy / Zomato style floating bottom Cart Bar */}
           {hasCartItems && !drawerOpen && (
