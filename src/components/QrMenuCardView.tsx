@@ -20,12 +20,16 @@ const CHAPTER_ORDER: {
   chapterNo: string;
 }[] = [
   { category: 'Hyderabadi Biryanis', subtitle: 'Copper Handi Dum Classics', chapterNo: 'I' },
-  { category: 'Kebabs & Starters', subtitle: 'Live Charcoal & Small Plates', chapterNo: 'II' },
-  { category: 'Curries & Breads', subtitle: 'Slow-Simmered Gravies & Naan', chapterNo: 'III' },
-  { category: 'Global Plates', subtitle: 'Sourdough, Pasta & Fusion', chapterNo: 'IV' },
-  { category: 'Beverages', subtitle: 'Chai, Cold Brew & Coolers', chapterNo: 'V' },
-  { category: 'Desserts', subtitle: 'Traditional Mithai & Sweet Finales', chapterNo: 'VI' },
+  { category: 'Mandi', subtitle: 'Arabian-Style Slow-Cooked Platters', chapterNo: 'II' },
+  { category: 'Kebabs & Starters', subtitle: 'Live Charcoal & Small Plates', chapterNo: 'III' },
+  { category: 'Curries', subtitle: 'Rich Homestyle & Royal Gravies', chapterNo: 'IV' },
+  { category: 'Rotis & Breads', subtitle: 'Fresh Clay-Oven & Hand-Tossed Breads', chapterNo: 'V' },
+  { category: 'Global Plates', subtitle: 'Sourdough, Pasta & Fusion', chapterNo: 'VI' },
+  { category: 'Beverages', subtitle: 'Chai, Cold Brew, Lassi & Coolers', chapterNo: 'VII' },
+  { category: 'Desserts', subtitle: 'Traditional Mithai & Sweet Finales', chapterNo: 'VIII' },
 ];
+
+const ITEMS_PER_BOOK_PAGE = 4;
 
 type BookPage =
   | { kind: 'cover' }
@@ -34,6 +38,8 @@ type BookPage =
       category: Exclude<MenuCategory, 'All'>;
       subtitle: string;
       chapterNo: string;
+      partLabel?: string;
+      showPhoto: boolean;
       items: MenuItem[];
       pageNumber: number;
     }
@@ -65,7 +71,7 @@ function ChapterPage({
   page: Extract<BookPage, { kind: 'chapter' }>;
   side: 'left' | 'right' | 'single';
 }) {
-  const featured = page.items[0];
+  const featured = page.showPhoto ? page.items[0] : undefined;
   const shadowClass =
     side === 'left'
       ? 'lg:shadow-[inset_-18px_0_28px_-22px_rgba(48,37,31,0.28)]'
@@ -75,35 +81,36 @@ function ChapterPage({
 
   return (
     <div
-      className={`relative bg-[#FCF8F1] text-[#30251F] px-6 sm:px-9 py-7 sm:py-9 flex flex-col justify-between min-h-[500px] sm:min-h-[560px] ${shadowClass}`}
+      className={`relative bg-[#FCF8F1] text-[#30251F] px-6 sm:px-9 py-7 sm:py-8 flex flex-col justify-between min-h-[520px] sm:min-h-[580px] ${shadowClass}`}
     >
       {/* Subtle inner decorative frame */}
       <div className="pointer-events-none absolute inset-3 sm:inset-4 border border-[#D9C4AA]/75 rounded-sm" />
 
       <div className="relative z-10">
         {/* Chapter heading */}
-        <div className="text-center mb-5">
+        <div className="text-center mb-4">
           <p className="text-[10.5px] uppercase tracking-[0.26em] text-[#A77B55] font-medium mb-1">
             Chapter {page.chapterNo}
+            {page.partLabel ? ` · ${page.partLabel}` : ''}
           </p>
           <h2 className="font-serif text-2xl sm:text-[26px] font-semibold text-[#30251F] leading-tight">
             {page.category}
           </h2>
           <p className="font-serif italic text-[13px] text-[#704B35] mt-0.5">{page.subtitle}</p>
-          <div className="mt-3 flex items-center justify-center gap-2" aria-hidden="true">
+          <div className="mt-2.5 flex items-center justify-center gap-2" aria-hidden="true">
             <span className="h-px w-10 bg-[#C69C6D]/70" />
             <span className="w-1.5 h-1.5 rotate-45 bg-[#A77B55]" />
             <span className="h-px w-10 bg-[#C69C6D]/70" />
           </div>
         </div>
 
-        {/* Framed chapter photo */}
+        {/* Framed chapter photo on first page of each chapter */}
         {featured && (
-          <div className="mb-5 mx-auto max-w-[260px] sm:max-w-[300px] rounded-xl overflow-hidden border border-[#D9C4AA] bg-[#E5D5C0] shadow-[0_8px_20px_-14px_rgba(48,37,31,0.35)] aspect-[16/9]">
+          <div className="mb-4 mx-auto max-w-[240px] sm:max-w-[270px] rounded-xl overflow-hidden border border-[#D9C4AA] bg-[#E5D5C0] shadow-[0_8px_20px_-14px_rgba(48,37,31,0.35)] aspect-[16/9]">
             <ResilientImage
               src={toThumbPath(featured.image)}
               srcSet={`${toThumbPath(featured.image)} 400w, ${featured.image} 1080w`}
-              sizes="300px"
+              sizes="270px"
               alt={featured.imageAlt}
               fallbackLabel={page.category}
               loading="eager"
@@ -113,23 +120,23 @@ function ChapterPage({
         )}
 
         {/* Printed fine-dining menu entries with dotted leader lines */}
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {page.items.map((item) => (
             <div key={item.id}>
               <div className="flex items-baseline gap-2">
                 <VegMark dietary={item.dietary} />
-                <h3 className="font-serif text-[15.5px] sm:text-[16.5px] font-semibold text-[#30251F] leading-snug">
+                <h3 className="font-serif text-[15px] sm:text-[16px] font-semibold text-[#30251F] leading-snug">
                   {item.name}
                 </h3>
                 <span
                   aria-hidden="true"
                   className="flex-1 min-w-[14px] border-b border-dotted border-[#C6A984] -translate-y-1"
                 />
-                <span className="font-serif text-[15.5px] font-semibold text-[#704B35] tabular-nums shrink-0">
+                <span className="font-serif text-[15px] font-semibold text-[#704B35] tabular-nums shrink-0">
                   ₹{item.price}
                 </span>
               </div>
-              <p className="text-[12px] leading-[1.55] text-[#30251F]/72 mt-1 pl-5">
+              <p className="text-[11.5px] sm:text-[12px] leading-[1.5] text-[#30251F]/72 mt-0.5 pl-5">
                 {item.description}
               </p>
               <p className="text-[10.5px] tracking-wide text-[#A77B55] font-medium mt-0.5 pl-5">
@@ -143,7 +150,7 @@ function ChapterPage({
       </div>
 
       {/* Page footer */}
-      <div className="relative z-10 mt-6 pt-3 flex items-center justify-between text-[11px] text-[#704B35]/80 font-serif">
+      <div className="relative z-10 mt-5 pt-3 flex items-center justify-between text-[11px] text-[#704B35]/80 font-serif">
         <span className="italic">{RESTAURANT_INFO.name}</span>
         <span className="tabular-nums tracking-widest">— {page.pageNumber} —</span>
       </div>
@@ -162,7 +169,7 @@ function CoverPage({
     <button
       type="button"
       onClick={onOpen}
-      className="group relative w-full bg-[#30251F] text-[#F5EFE5] px-7 sm:px-12 py-14 sm:py-16 min-h-[520px] sm:min-h-[580px] flex flex-col items-center justify-between text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C69C6D]"
+      className="group relative w-full bg-[#30251F] text-[#F5EFE5] px-7 sm:px-12 py-12 sm:py-14 min-h-[540px] sm:min-h-[600px] flex flex-col items-center justify-between text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C69C6D]"
     >
       {/* Embossed gold double border */}
       <div className="pointer-events-none absolute inset-3.5 sm:inset-5 border border-[#C69C6D]/60 rounded-sm" />
@@ -174,7 +181,7 @@ function CoverPage({
         </p>
       </div>
 
-      <div className="relative z-10 my-6">
+      <div className="relative z-10 my-5 w-full">
         <p className="text-[11px] uppercase tracking-[0.28em] text-[#C69C6D] mb-4">
           The Dining Menu
         </p>
@@ -193,8 +200,8 @@ function CoverPage({
         <p className="font-serif italic text-[17px] sm:text-[19px] text-[#E5D5C0]">
           {RESTAURANT_INFO.tagline}
         </p>
-        <p className="text-[12px] text-[#E5D5C0]/65 mt-3 max-w-xs mx-auto leading-relaxed">
-          Hyderabadi Dum Biryanis · Charcoal Kebabs · Global Plates · Beverages &amp; Mithai
+        <p className="text-[12px] text-[#E5D5C0]/70 mt-3 max-w-xs mx-auto leading-relaxed">
+          Biryanis · Mandi · Kebabs · Curries · Rotis · Global Plates · Drinks &amp; Mithai
         </p>
       </div>
 
@@ -210,7 +217,7 @@ function CoverPage({
 
 function BackCoverPage({ onReturnToCover }: { onReturnToCover: () => void }) {
   return (
-    <div className="relative bg-[#30251F] text-[#F5EFE5] px-7 sm:px-10 py-14 min-h-[520px] sm:min-h-[580px] flex flex-col items-center justify-between text-center">
+    <div className="relative bg-[#30251F] text-[#F5EFE5] px-7 sm:px-10 py-14 min-h-[540px] sm:min-h-[600px] flex flex-col items-center justify-between text-center">
       <div className="pointer-events-none absolute inset-3.5 sm:inset-5 border border-[#C69C6D]/60 rounded-sm" />
       <div className="pointer-events-none absolute inset-5 sm:inset-6.5 border border-[#C69C6D]/30 rounded-sm" />
 
@@ -218,7 +225,7 @@ function BackCoverPage({ onReturnToCover }: { onReturnToCover: () => void }) {
         Est. Jubilee Hills
       </p>
 
-      <div className="relative z-10 space-y-4 my-6">
+      <div className="relative z-10 space-y-4 my-6 w-full">
         <div className="mx-auto w-full max-w-[300px] bg-[#FCF8F1] rounded-2xl px-4 py-3 shadow-[0_14px_32px_-12px_rgba(0,0,0,0.45)] border border-[#C69C6D]/75">
           <img
             src={RESTAURANT_INFO.logo}
@@ -259,19 +266,59 @@ function BackCoverPage({ onReturnToCover }: { onReturnToCover: () => void }) {
 }
 
 export function QrMenuCardView({ tableLabel, onExitQrView }: QrMenuCardViewProps) {
-  const pages = useMemo<BookPage[]>(() => {
-    const chapters: BookPage[] = CHAPTER_ORDER.map((ch, idx) => ({
-      kind: 'chapter',
-      category: ch.category,
-      subtitle: ch.subtitle,
-      chapterNo: ch.chapterNo,
-      items: MENU_ITEMS.filter((item) => item.category === ch.category),
-      pageNumber: idx + 1,
-    }));
-    return [{ kind: 'cover' }, ...chapters, { kind: 'back' }];
+  const { pages, bookmarks } = useMemo(() => {
+    const built: BookPage[] = [{ kind: 'cover' }];
+    const marks: { label: string; pageIndex: number }[] = [{ label: 'Cover', pageIndex: 0 }];
+    let pageNo = 1;
+
+    for (const ch of CHAPTER_ORDER) {
+      const catItems = MENU_ITEMS.filter((item) => item.category === ch.category);
+      if (catItems.length === 0) continue;
+
+      const totalParts = Math.ceil(catItems.length / ITEMS_PER_BOOK_PAGE);
+      const shortName =
+        ch.category === 'Hyderabadi Biryanis'
+          ? 'Biryanis'
+          : ch.category === 'Kebabs & Starters'
+            ? 'Kebabs'
+            : ch.category === 'Rotis & Breads'
+              ? 'Rotis'
+              : ch.category === 'Global Plates'
+                ? 'Global'
+                : ch.category === 'Beverages'
+                  ? 'Drinks'
+                  : ch.category;
+
+      marks.push({ label: shortName, pageIndex: built.length });
+
+      for (let part = 0; part < totalParts; part++) {
+        const partItems = catItems.slice(
+          part * ITEMS_PER_BOOK_PAGE,
+          (part + 1) * ITEMS_PER_BOOK_PAGE
+        );
+        const firstImageOfChapter = catItems[0]?.image;
+        const distinctContinuationPhoto =
+          part > 0 && partItems[0]?.image !== firstImageOfChapter;
+
+        built.push({
+          kind: 'chapter',
+          category: ch.category,
+          subtitle: ch.subtitle,
+          chapterNo: ch.chapterNo,
+          partLabel: totalParts > 1 ? `Page ${part + 1} of ${totalParts}` : undefined,
+          showPhoto: part === 0 || distinctContinuationPhoto,
+          items: partItems,
+          pageNumber: pageNo++,
+        });
+      }
+    }
+
+    marks.push({ label: 'Info', pageIndex: built.length });
+    built.push({ kind: 'back' });
+
+    return { pages: built, bookmarks: marks };
   }, []);
 
-  // Desktop spreads: [0] = cover, [1,2], [3,4], [5,6], [7] = back cover
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
   );
@@ -286,7 +333,6 @@ export function QrMenuCardView({ tableLabel, onExitQrView }: QrMenuCardViewProps
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Snap to valid spread start when resizing to desktop
   useEffect(() => {
     if (!isDesktop) return;
     setPageIndex((curr) => {
@@ -308,7 +354,10 @@ export function QrMenuCardView({ tableLabel, onExitQrView }: QrMenuCardViewProps
     setPageIndex((curr) => {
       if (curr <= 0) return curr;
       if (!isDesktop) return curr - 1;
-      if (curr === pages.length - 1) return pages.length - 3;
+      if (curr === pages.length - 1) {
+        const lastChapterIdx = pages.length - 2;
+        return lastChapterIdx % 2 === 1 ? lastChapterIdx : lastChapterIdx - 1;
+      }
       if (curr <= 1) return 0;
       return Math.max(curr - 2, 1);
     });
@@ -350,9 +399,12 @@ export function QrMenuCardView({ tableLabel, onExitQrView }: QrMenuCardViewProps
   const atStart = pageIndex === 0;
   const atEnd = pageIndex === pages.length - 1;
 
-  const isBookmarkActive = (idx: number) => {
-    if (idx === pageIndex) return true;
-    if (isSpread && idx === pageIndex + 1) return true;
+  const isBookmarkActive = (targetIdx: number, nextMarkIdx: number | null) => {
+    if (targetIdx === 0) return pageIndex === 0;
+    if (targetIdx === pages.length - 1) return pageIndex === pages.length - 1;
+    const upper = nextMarkIdx ?? pages.length - 1;
+    if (pageIndex >= targetIdx && pageIndex < upper) return true;
+    if (isSpread && pageIndex + 1 >= targetIdx && pageIndex + 1 < upper) return true;
     return false;
   };
 
@@ -452,7 +504,7 @@ export function QrMenuCardView({ tableLabel, onExitQrView }: QrMenuCardViewProps
       </div>
 
       {/* Mobile Prev / Next buttons + Ribbon bookmark tabs */}
-      <div className="w-full max-w-3xl mt-4 space-y-3">
+      <div className="w-full max-w-4xl mt-4 space-y-3">
         <div className="flex sm:hidden items-center justify-between gap-3">
           <button
             type="button"
@@ -483,27 +535,22 @@ export function QrMenuCardView({ tableLabel, onExitQrView }: QrMenuCardViewProps
         </div>
 
         {/* Quiet chapter bookmark jump strip */}
-        <div className="flex items-center justify-center gap-1.5 overflow-x-auto pb-1">
-          {pages.map((p, idx) => {
-            const label =
-              p.kind === 'cover'
-                ? 'Cover'
-                : p.kind === 'back'
-                  ? 'Info'
-                  : p.category.split(' ')[0];
-            const active = isBookmarkActive(idx);
+        <div className="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-1">
+          {bookmarks.map((bm, i) => {
+            const nextMark = bookmarks[i + 1]?.pageIndex ?? null;
+            const active = isBookmarkActive(bm.pageIndex, nextMark);
             return (
               <button
-                key={label}
+                key={bm.label}
                 type="button"
-                onClick={() => jumpToPage(idx)}
+                onClick={() => jumpToPage(bm.pageIndex)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#30251F] text-[#F5EFE5]'
                     : 'bg-[#F5EFE5]/70 text-[#704B35] hover:bg-[#F5EFE5]'
                 }`}
               >
-                {label}
+                {bm.label}
               </button>
             );
           })}
